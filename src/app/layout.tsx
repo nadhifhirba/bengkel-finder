@@ -1,60 +1,79 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Anton, Barlow_Condensed } from "next/font/google";
+
+import { usesSeedData } from "@/lib/db";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const anton = Anton({
   subsets: ["latin"],
+  weight: "400",
+  variable: "--font-anton",
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const barlow = Barlow_Condensed({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-barlow",
+  display: "swap",
 });
-
-export const viewport: Viewport = {
-  themeColor: "#EAB308",
-  width: "device-width",
-  initialScale: 1,
-};
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: {
-    default: "Bengkel Finder — Bengkel Terpercaya di Jakarta",
-    template: "%s | Bengkel Finder",
-  },
-  description: "Temukan bengkel motor dan mobil terdekat di Jakarta. Community-verified trust signal, emergency ready, rain-aware.",
-  keywords: ["bengkel jakarta", "bengkel terdekat", "bengkel motor", "bengkel mobil", "ban bocor jakarta", "darurat mogok"],
-  authors: [{ name: "NHADesign" }],
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3116"),
+  title: "Bengkel Finder: papan nama bengkel Jakarta",
+  description:
+    "Bengkel Jakarta dengan nomor WhatsApp dan rute peta. Yang jaga darurat ada di urutan atas.",
+  keywords: ["bengkel jakarta", "bengkel terdekat", "bengkel motor", "ban bocor", "mogok"],
   openGraph: {
-    title: "Bengkel Finder — Bengkel Terpercaya di Jakarta",
-    description: "Temukan bengkel terdekat. Community-verified, rain-aware.",
+    title: "Bengkel Finder: papan nama bengkel Jakarta",
+    description: "Bengkel Jakarta dengan nomor WhatsApp dan rute. Yang jaga darurat di atas.",
     locale: "id_ID",
     type: "website",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Bengkel Finder" }],
+    images: [{ url: "/og.png", alt: "Papan nama bengkel di Bengkel Finder" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bengkel Finder Jakarta",
-    description: "Bengkel motor & mobil terdekat. Emergency ready. Rain-aware.",
+    title: "Bengkel Finder: papan nama bengkel Jakarta",
+    description: "Bengkel Jakarta dengan nomor WhatsApp dan rute. Yang jaga darurat di atas.",
     images: ["/og.png"],
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#efe9dc",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html
-      lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <a href="#main" className="skip-link">Langsung ke konten</a>
-        {children}
+    <html lang="id" className={`${anton.variable} ${barlow.variable}`} suppressHydrationWarning>
+      <body>
+        <a href="#main" className="skip-link">
+          Langsung ke isi
+        </a>
+        <header className="site-head">
+          <div className="shell head-row">
+            <Link href="/" className="wordmark" aria-label="Bengkel Finder, ke halaman utama">
+              Bengkel Finder
+            </Link>
+            <nav className="nav" aria-label="Bagian halaman">
+              <a href="#cuaca">Cuaca</a>
+              <a href="#daftar">Daftar</a>
+            </nav>
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="shell">
+          {children}
+        </main>
+        <footer className="site-foot">
+          <div className="shell foot-row">
+            <span>Bengkel Finder, papan nama bengkel Jakarta.</span>
+            <span>{usesSeedData() ? "Data contoh, bukan bengkel sungguhan." : "Data dari database bengkel."}</span>
+          </div>
+        </footer>
       </body>
     </html>
   );

@@ -13,6 +13,37 @@ export type BmkgWeather = {
   rainHint: string;
 };
 
+const JAKARTA = { latitude: -6.2088, longitude: 106.8456 };
+
+const CONDITION: Record<number, string> = {
+  0: 'Cerah',
+  1: 'Cerah berawan',
+  2: 'Berawan',
+  3: 'Mendung',
+  45: 'Kabut',
+  48: 'Kabut',
+  51: 'Gerimis',
+  53: 'Gerimis',
+  55: 'Gerimis',
+  61: 'Hujan',
+  63: 'Hujan',
+  65: 'Hujan lebat',
+  80: 'Hujan lokal',
+  81: 'Hujan lokal',
+  82: 'Hujan lebat',
+  95: 'Hujan badai',
+  96: 'Hujan badai',
+  99: 'Hujan badai',
+};
+
+const WET = new Set([51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99]);
+
+const DAY = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const MONTH = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
 function stripHtml(input: string) {
   return input.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -35,47 +66,125 @@ function buildForecasts(text: string): BmkgForecast[] {
   return forecasts;
 }
 
-export async function getBmkgWeather(): Promise<BmkgWeather> {
-  try {
-    const requestInit = {
-      next: { revalidate: 900 },
-      headers: {
-        'user-agent': 'Mozilla/5.0 (compatible; BengkelFinder/1.0)',
-      },
-    } as RequestInit & { next: { revalidate: number } };
+function dayLabel(iso: string) {
+  const date = new Date(`${iso}T00:00:00+07:00`);
+  return `${DAY[date.getDay()]} ${date.getDate()} ${MONTH[date.getMonth()]}`;
+}
 
-    const response = await fetch('https://weather.bmkg.go.id/', {
-      ...requestInit,
-    });
+type OpenMeteo = {
+  current: { temperature_2m: number; relative_humidity_2m: number; weather_code: number };
+  daily: {
+    time: string[];
+    weather_code: number[];
+    temperature_2m_max: number[];
+    relative_humidity_2m_max: number[];
+  };
+};
 
-    if (!response.ok) {
-      throw new Error(`BMKG responded ${response.status}`);
-    }
+async function readBmkg(): Promise<BmkgWeather> {
+  const requestInit = {
+    next: { revalidate: 900 },
+    signal: AbortSignal.timeout(6000),
+    headers: {
+      'user-agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+      'accept-language': 'id-ID,id;q=0.9',
+    },
+  } as RequestInit & { next: { revalidate: number } };
 
-    const html = await response.text();
-    const text = stripHtml(html);
-    const forecasts = buildForecasts(text);
-    const safeForecasts = forecasts.length > 0
-      ? forecasts
-      : [{ label: 'BMKG', icon: 'forecast feed reachable', temperature: '27°', humidity: '88%' }];
-    const rainy = safeForecasts.some((entry) => /rain|shower|storm/i.test(entry.icon));
+  const response = await fetch('https://weather.bmkg.go.id/', requestInit);
 
+  if (!response.ok) {
+    throw new Error(`BMKG responded ${response.status}`);
+  }
+
+  const html = await response.text();
+  const forecasts = buildForecasts(stripHtml(html));
+
+  if (forecasts.length === 0) {
     return {
-      source: 'BMKG weather.bmkg.go.id',
-      status: safeForecasts[0]?.icon ?? 'Forecast feed reachable',
-      forecasts: safeForecasts,
+      source: 'BMKG',
+      status: '',
+      forecasts: [],
       updatedAt: new Date().toISOString(),
-      rainHint: rainy ? 'Siaga hujan — prioritas bengkel emergency ready.' : 'Cuaca relatif stabil — tetap cek status before ride.',
+      rainHint: '',
     };
+  }
+
+  const rainy = forecasts.some((entry) => /hujan|rain|shower|storm/i.test(entry.icon));
+
+  return {
+    source: 'BMKG weather.bmkg.go.id',
+    status: forecasts[0].icon,
+    forecasts,
+    updatedAt: new Date().toISOString(),
+    rainHint: rainy
+      ? 'Siaga hujan: bengkel jaga darurat lebih dulu di daftar.'
+      : 'Langit relatif stabil, tetap lihat langit sebelum berangkat.',
+  };
+}
+
+async function readOpenMeteo(): Promise<BmkgWeather> {
+  const query = new URLSearchParams({
+    latitude: String(JAKARTA.latitude),
+    longitude: String(JAKARTA.longitude),
+    current: 'temperature_2m,relative_humidity_2m,weather_code',
+    daily: 'weather_code,temperature_2m_max,relative_humidity_2m_max',
+    timezone: 'Asia/Jakarta',
+    forecast_days: '3',
+  });
+
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, {
+    next: { revalidate: 900 },
+    signal: AbortSignal.timeout(6000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Open-Meteo responded ${response.status}`);
+  }
+
+  const data = (await response.json()) as OpenMeteo;
+  const code = data.current.weather_code;
+  const forecasts: BmkgForecast[] = data.daily.time.map((day, index) => ({
+    label: dayLabel(day),
+    icon: CONDITION[data.daily.weather_code[index]] ?? 'Berawan',
+    temperature: `${Math.round(data.daily.temperature_2m_max[index])}°`,
+    humidity: `${Math.round(data.daily.relative_humidity_2m_max[index])}%`,
+  }));
+  const wet =
+    WET.has(code) || data.daily.weather_code.slice(0, 2).some((value) => WET.has(value));
+
+  return {
+    source: 'Open-Meteo, titik Jakarta',
+    status: CONDITION[code] ?? 'Berawan',
+    forecasts,
+    updatedAt: new Date().toISOString(),
+    rainHint: wet
+      ? `Sekarang ${Math.round(data.current.temperature_2m)}°, hujan di sekitar Jakarta. Bengkel jaga darurat duluan.`
+      : `Sekarang ${Math.round(data.current.temperature_2m)}°, langit ${(CONDITION[code] ?? 'berawan').toLowerCase()}. Tetap cek langit sebelum berangkat.`,
+  };
+}
+
+export async function getBmkgWeather(): Promise<BmkgWeather> {
+  let bmkg: BmkgWeather | null = null;
+
+  try {
+    bmkg = await readBmkg();
+  } catch {
+    bmkg = null;
+  }
+
+  if (bmkg && bmkg.forecasts.length > 0) return bmkg;
+
+  try {
+    return await readOpenMeteo();
   } catch {
     return {
-      source: 'BMKG fallback',
-      status: 'Weather feed unavailable',
-      forecasts: [
-        { label: 'Fallback', icon: 'overcast', temperature: '27°', humidity: '88%' },
-      ],
+      source: 'BMKG dan Open-Meteo',
+      status: 'Prakiraan belum terbaca',
+      forecasts: [],
       updatedAt: new Date().toISOString(),
-      rainHint: 'Status cuaca sementara pakai fallback. Coba lagi sebentar.',
+      rainHint: 'Dua sumber cuaca tidak menjawab. Cek weather.bmkg.go.id sebelum berangkat.',
     };
   }
 }

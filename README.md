@@ -1,32 +1,30 @@
 # Bengkel Finder
 
-Find a motorcycle or car workshop in Jakarta, fast: emergency-ready shops at
-the top, BMKG weather on the page so a rainy ride changes the plan, and a
-one-tap WhatsApp or Maps route.
+Papan nama bengkel Jakarta: satu daftar, bengkel yang jaga darurat di atas, satu tombol WhatsApp.
+
+![Papan nama bengkel di Bengkel Finder](public/readme/hero.png)
 
 ## What it does
 
-- **Emergency panel** — picks the first shop flagged `is_emergency_ready` and
-  links straight to WhatsApp, or to a Maps search when no number is stored.
-- **Weather strip** — reads the BMKG public forecast page and prints the
-  current condition plus a rain hint; every forecast card shows temperature and
-  humidity.
-- **Workshop list** — name, address, specialisation tags and status, each with
-  WhatsApp and Route actions.
+- **Papan darurat** — the first shop flagged `is_emergency_ready` is painted on the big red plate
+  at the top, with one button that opens its WhatsApp (or a Maps search when no number is stored).
+- **Papan cuaca** — reads BMKG's public forecast page; when that page answers without data it asks
+  Open-Meteo for the Jakarta point, so the board still shows today's condition, a rain hint and
+  three days of temperature and humidity.
+- **Daftar bengkel** — ten plates: name, address, specialisation and status, each with WhatsApp and
+  Rute actions. Emergency-ready shops come first, then alphabetical.
 
 ## How to run
 
-This app reads from a Postgres database through Neon's serverless driver, so it
-needs a connection string before it will build or start:
-
 ```bash
-# .env.local
-DATABASE_URL=postgres://user:password@host/dbname?sslmode=require
-
 npm ci
-npm run dev      # http://localhost:3000
 npm run build
+npx next start -p 3116   # http://localhost:3116
 ```
+
+`DATABASE_URL` is optional. With it set, the list comes from Postgres through Neon's serverless
+driver. Without it, the app falls back to ten sample rows in `src/lib/seed.ts` and the footer says
+the data is sample data, so a fresh clone builds and runs.
 
 Expected schema:
 
@@ -43,12 +41,10 @@ create table bengkel (
 
 ## Honest status
 
-- **No database is provisioned.** `DATABASE_URL` is unset in this checkout, so
-  `npm run build` stops at page-data collection with `No database connection
-  string was provided to neon()`. Type checking (`npx tsc --noEmit`) passes;
-  the build has not been verified end to end.
-- Weather comes from scraping the public BMKG page, not an API. If the markup
-  changes the parser falls back to a placeholder forecast and says so on screen.
-- Distance is hard-coded to `–`. There is no geolocation and no routing; the
-  Route button opens a Google Maps search for the shop name plus address.
-- The list is capped at ten shops ordered by emergency readiness, then name.
+- No database is provisioned in this checkout. The seed rows stand in, and their WhatsApp numbers
+  are placeholders in the unassigned `62800` range.
+- Distance is not measured. There is no geolocation and no routing, so the plate says "Jarak belum
+  diukur" rather than inventing a number; Rute opens a Google Maps search for name plus address.
+- BMKG's site now ships a client-rendered page with no forecast markup, so the HTML parser usually
+  finds nothing and Open-Meteo answers instead. The source line on the board names whichever source
+  replied.
