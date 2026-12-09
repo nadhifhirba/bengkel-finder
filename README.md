@@ -6,13 +6,11 @@ Papan nama bengkel Jakarta: satu daftar, bengkel yang jaga darurat di atas, satu
 
 ## What it does
 
-- **Papan darurat** — the first shop flagged `is_emergency_ready` is painted on the big red plate
-  at the top, with one button that opens its WhatsApp (or a Maps search when no number is stored).
-- **Papan cuaca** — reads BMKG's public forecast page; when that page answers without data it asks
-  Open-Meteo for the Jakarta point, so the board still shows today's condition, a rain hint and
-  three days of temperature and humidity.
-- **Daftar bengkel** — ten plates: name, address, specialisation and status, each with WhatsApp and
-  Rute actions. Emergency-ready shops come first, then alphabetical.
+- **Cari bengkel** — search by name, area or specialty, filter to emergency-ready or open-now shops,
+  and turn on location to sort by distance.
+- **Papan nama** — ten shops, each its own painted plate with its specialty in big letters, hours,
+  and WhatsApp or contact plus Rute actions. Emergency-ready shops come first.
+- **Papan cuaca** — a one-line Jakarta forecast strip from BMKG, with an Open-Meteo fallback.
 
 ## How to run
 

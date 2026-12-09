@@ -8,6 +8,10 @@ export type Bengkel = {
   address: string;
   is_emergency_ready: boolean;
   contact_wa: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  opens?: string | null;
+  closes?: string | null;
 };
 
 const connectionString = process.env.DATABASE_URL;
