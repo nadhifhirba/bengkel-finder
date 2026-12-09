@@ -3,13 +3,18 @@ import type { CSSProperties } from 'react';
 import type { Bengkel } from '@/lib/db';
 import { mapsHref, waHref } from '@/lib/links';
 
-const TONES = ['merah', 'biru', 'krem-merah', 'krem-biru', 'hitam', 'kuning'] as const;
+export type Status = 'darurat' | 'buka' | 'tutup';
 
-export function toneOf(id: string) {
-  let sum = 0;
-  for (const ch of id) sum = (sum * 31 + ch.charCodeAt(0)) % 997;
-  return TONES[sum % TONES.length];
+export function statusOf(shop: Bengkel, open: boolean | null): Status {
+  if (shop.is_emergency_ready) return 'darurat';
+  return open === false ? 'tutup' : 'buka';
 }
+
+const LABEL: Record<Status, string> = {
+  darurat: 'Siaga darurat',
+  buka: 'Buka sekarang',
+  tutup: 'Sudah tutup',
+};
 
 export default function BengkelCard({
   shop,
@@ -26,40 +31,28 @@ export default function BengkelCard({
   const maps = mapsHref(shop);
   const [main, ...rest] = shop.specialization;
   const hours = shop.opens && shop.closes ? `${shop.opens}–${shop.closes}` : null;
+  const status = statusOf(shop, open);
+  const stateText = shop.is_emergency_ready && open === false ? 'Siaga, di luar jam buka' : LABEL[status];
 
   return (
-    <article className="plate" data-tone={toneOf(shop.id)} style={{ '--i': index } as CSSProperties}>
+    <article className="plate" data-status={status} style={{ '--i': index } as CSSProperties}>
       <h3 className="plate-name">{shop.name}</h3>
-      <div className="plate-field">
-        <p className="plate-main">{main ?? 'Servis umum'}</p>
-        {rest.length > 0 ? <p className="plate-rest">{rest.join(' · ')}</p> : null}
-        <dl className="plate-rows">
-          {distanceKm !== null ? (
-            <div>
-              <dt>Jarak</dt>
-              <dd>{`${distanceKm.toFixed(1).replace('.', ',')} km`}</dd>
-            </div>
-          ) : null}
+      <p className="plate-state">{stateText}</p>
+      <p className="plate-main">{main ?? 'Servis umum'}</p>
+      {rest.length > 0 ? <p className="plate-rest">{rest.join(' · ')}</p> : null}
+      <dl className="plate-rows">
+        {distanceKm !== null ? (
           <div>
-            <dt>Buka</dt>
-            <dd>
-              {hours ?? '–'}
-              {open === null ? null : (
-                <span className="plate-state" data-open={open}>
-                  {open ? 'Buka sekarang' : 'Tutup'}
-                </span>
-              )}
-            </dd>
+            <dt>Jarak</dt>
+            <dd>{`${distanceKm.toFixed(1).replace('.', ',')} km`}</dd>
           </div>
-          {shop.is_emergency_ready ? (
-            <div>
-              <dt>Siaga</dt>
-              <dd>Darurat</dd>
-            </div>
-          ) : null}
-        </dl>
-        <p className="plate-addr">{shop.address}</p>
-      </div>
+        ) : null}
+        <div>
+          <dt>Buka</dt>
+          <dd>{hours ?? '–'}</dd>
+        </div>
+      </dl>
+      <p className="plate-addr">{shop.address}</p>
       <div className="plate-actions">
         <a
           className="plate-act"

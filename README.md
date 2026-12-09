@@ -1,15 +1,15 @@
-# Bengkel Finder
+# Bengkel Tangan
 
-Papan nama bengkel Jakarta: satu daftar, bengkel yang jaga darurat di atas, satu tombol WhatsApp.
+Dinding papan bengkel Jakarta. Merah siaga darurat, biru buka sekarang, kuning sudah tutup; satu ketukan ke WhatsApp.
 
-![Papan nama bengkel di Bengkel Finder](public/readme/hero.png)
+![Dinding papan Bengkel Tangan](public/readme/hero.png)
 
 ## What it does
 
 - **Cari bengkel** — search by name, area or specialty, filter to emergency-ready or open-now shops,
   and turn on location to sort by distance.
-- **Papan nama** — ten shops, each its own painted plate with its specialty in big letters, hours,
-  and WhatsApp or contact plus Rute actions. Emergency-ready shops come first.
+- **Papan nama** — ten shops as sign plates whose colour is the status: tomato for emergency-ready,
+  cobalt for open now, mustard for closed. The colour counters at the top are the filters.
 - **Papan cuaca** — a one-line Jakarta forecast strip from BMKG, with an Open-Meteo fallback.
 
 ## How to run

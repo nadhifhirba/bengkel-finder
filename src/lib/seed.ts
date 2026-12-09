@@ -7,7 +7,7 @@ import type { Bengkel } from './db';
 export const SEED_BENGKEL: Bengkel[] = [
   {
     id: 'jaya-motor',
-    name: 'Bengkel Jaya Motor',
+    name: 'Vespa Pak Jaya',
     specialization: ['Vespa', 'Injeksi', 'Ban tubeless'],
     address: 'Jl. Kemang Raya 14, Jakarta Selatan',
     is_emergency_ready: true,
@@ -19,8 +19,8 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'pak-harun',
-    name: 'Bengkel Pak Harun',
-    specialization: ['Mobil Jepang', 'AC', 'Tune up'],
+    name: 'Harun Motor Tebet',
+    specialization: ['Motor matic', 'Tune up', 'Injeksi'],
     address: 'Jl. Tebet Barat Dalam 7, Jakarta Selatan',
     is_emergency_ready: true,
     contact_wa: '6280000000002',
@@ -31,7 +31,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'tiga-putra',
-    name: 'Bengkel Tiga Putra',
+    name: 'Tiga Putra Racing',
     specialization: ['Motor sport', 'Karburator', 'Kelistrikan'],
     address: 'Jl. Ciputat Raya 45, Jakarta Selatan',
     is_emergency_ready: true,
@@ -43,7 +43,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'barokah',
-    name: 'Bengkel Barokah',
+    name: 'Barokah Matic',
     specialization: ['Motor matic', 'Servis CVT', 'Ganti oli'],
     address: 'Jl. Kayu Jati 3, Rawamangun, Jakarta Timur',
     is_emergency_ready: false,
@@ -55,7 +55,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'cahaya-motor',
-    name: 'Bengkel Cahaya Motor',
+    name: 'Cahaya Aki & Lampu',
     specialization: ['Kelistrikan', 'Aki', 'Lampu'],
     address: 'Jl. Pramuka Sari II 9, Jakarta Pusat',
     is_emergency_ready: false,
@@ -67,7 +67,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'karya-abadi',
-    name: 'Bengkel Karya Abadi',
+    name: 'Karya Abadi Trail',
     specialization: ['Motor trail', 'Shockbreaker', 'Rantai'],
     address: 'Jl. Kalimalang 66, Jakarta Timur',
     is_emergency_ready: false,
@@ -79,7 +79,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'maju-bersama',
-    name: 'Bengkel Maju Bersama',
+    name: 'Maju Ban & Spooring',
     specialization: ['Ban', 'Spooring', 'Balancing'],
     address: 'Jl. Panjang Arteri 21, Kebon Jeruk, Jakarta Barat',
     is_emergency_ready: false,
@@ -91,7 +91,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'sahabat',
-    name: 'Bengkel Sahabat',
+    name: 'Sahabat Euro Garage',
     specialization: ['Mobil Eropa', 'Scanner', 'Servis berkala'],
     address: 'Jl. Daan Mogot 112, Jakarta Barat',
     is_emergency_ready: false,
@@ -103,7 +103,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'sinar-jaya',
-    name: 'Bengkel Sinar Jaya',
+    name: 'Sinar Bebek',
     specialization: ['Motor bebek', 'Ganti oli', 'Rem'],
     address: 'Jl. Fatmawati 88, Jakarta Selatan',
     is_emergency_ready: false,
@@ -115,7 +115,7 @@ export const SEED_BENGKEL: Bengkel[] = [
   },
   {
     id: 'sumber-rejeki',
-    name: 'Bengkel Sumber Rejeki',
+    name: 'Sumber Rejeki Diesel',
     specialization: ['Truk kecil', 'Diesel', 'Gardan'],
     address: 'Jl. Raya Bekasi KM 18, Jakarta Timur',
     is_emergency_ready: false,
