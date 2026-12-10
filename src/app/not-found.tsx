@@ -3,7 +3,7 @@ import Link from 'next/link';
 export default function NotFound() {
   return (
     <section className="notfound" aria-labelledby="nf-title">
-      <div className="fallen" data-tone="darurat">
+      <div className="fallen">
         <p className="fallen-code" aria-hidden="true">
           404
         </p>
@@ -12,8 +12,9 @@ export default function NotFound() {
         </h1>
         <p className="fallen-text">Alamat ini tidak ada. Mungkin bengkelnya sudah pindah, atau tautannya salah ketik.</p>
       </div>
-      <Link href="/" className="btn">
-        Balik ke dinding bengkel
+      <Link href="/" className="act act-ink">
+        <span>Balik ke dinding bengkel</span>
+        <i aria-hidden="true">↗</i>
       </Link>
     </section>
   );

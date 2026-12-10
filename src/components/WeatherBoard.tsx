@@ -5,17 +5,18 @@ export default function WeatherBoard({ weather }: { weather: BmkgWeather }) {
 
   return (
     <section id="cuaca" className="weather" aria-label="Cuaca Jakarta">
+      <h2 className="weather-title">Langit Jakarta</h2>
       <p className="weather-line">
-        <strong>Langit Jakarta</strong>
         <span role="status">{weather.status || 'Prakiraan belum terbaca'}</span>
         {days.map((day) => (
           <span key={day.label} className="weather-day">
-            {day.label} {day.temperature} {day.icon.toLowerCase()}
+            {day.label}&nbsp;{day.temperature}&nbsp;{day.icon.toLowerCase()}
           </span>
         ))}
       </p>
-      <a className="weather-link" href="https://weather.bmkg.go.id/" target="_blank" rel="noreferrer">
-        Buka BMKG
+      <a className="act act-ink" href="https://weather.bmkg.go.id/" target="_blank" rel="noreferrer">
+        <span>Buka BMKG</span>
+        <i aria-hidden="true">↗</i>
       </a>
     </section>
   );

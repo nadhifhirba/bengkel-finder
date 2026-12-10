@@ -2,19 +2,21 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import BengkelCard, { statusOf } from '@/components/BengkelCard';
+import BengkelCard, { LABEL, statusOf, type Status } from '@/components/BengkelCard';
 import type { Bengkel } from '@/lib/db';
 import { contactHref, waHref } from '@/lib/links';
 
-type Mode = 'semua' | 'darurat' | 'buka' | 'tutup';
+type Mode = 'semua' | Status;
 type Where = { lat: number; lng: number };
 type Geo = 'idle' | 'asking' | 'on' | 'denied';
 
+const MAX_QUERY = 60;
+
 const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: 'semua', label: 'Semua', hint: 'semua papan' },
-  { id: 'darurat', label: 'Darurat', hint: 'siaga darurat' },
-  { id: 'buka', label: 'Buka', hint: 'buka sekarang' },
-  { id: 'tutup', label: 'Tutup', hint: 'sudah tutup' },
+  { id: 'semua', label: 'Semua', hint: 'seluruh daftar' },
+  { id: 'darurat', label: LABEL.darurat, hint: 'papan merah' },
+  { id: 'buka', label: LABEL.buka, hint: 'papan biru' },
+  { id: 'tutup', label: LABEL.tutup, hint: 'papan kuning' },
 ];
 
 function minutes(clock: string | null | undefined) {
@@ -51,6 +53,14 @@ function distance(from: Where, shop: Bengkel) {
   const a =
     Math.sin(dLat / 2) ** 2 + Math.cos(from.lat * rad) * Math.cos(shop.lat * rad) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+function queryProblem(raw: string) {
+  const q = raw.trim();
+  if (raw.length > MAX_QUERY) return `Terlalu panjang, paling banyak ${MAX_QUERY} huruf.`;
+  if (q.length === 1) return 'Ketik minimal 2 huruf supaya pencarian jalan.';
+  if (q.length > 1 && !/[\p{L}\p{N}]/u.test(q)) return 'Pakai huruf atau angka, misalnya Kemang atau ban.';
+  return null;
 }
 
 export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
@@ -106,8 +116,10 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
     return tally;
   }, [all, nowMin]);
 
+  const problem = queryProblem(query);
+
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = problem ? '' : query.trim().toLowerCase();
     const list = all.filter(({ shop, open }) => {
       if (mode !== 'semua' && statusOf(shop, open) !== mode) return false;
       if (!q) return true;
@@ -117,7 +129,7 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
       list.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
     }
     return list;
-  }, [all, query, mode, where]);
+  }, [all, query, mode, where, problem]);
 
   const emergency = shops.find((shop) => shop.is_emergency_ready) ?? shops[0];
   const active = MODES.find((item) => item.id === mode);
@@ -125,85 +137,95 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <h1 id="hero-title" className="hero-title">
-            Motor mogok? Cari papan yang menyala.
+        <div className="hero-main">
+          <h1 id="hero-title" className="mega">
+            <span>Motor</span>
+            <span>mogok?</span>
           </h1>
+          <p className="lead">Cari papan yang menyala.</p>
           {emergency ? (
-            <a className="btn btn-sos" href={contactHref(emergency)} target="_blank" rel="noreferrer">
-              {waHref(emergency) ? 'Chat bengkel siaga darurat' : 'Peta bengkel siaga darurat'}
+            <a className="act act-sos" href={contactHref(emergency)} target="_blank" rel="noreferrer">
+              <span>{waHref(emergency) ? 'Chat bengkel siaga darurat' : 'Peta bengkel siaga darurat'}</span>
+              <i aria-hidden="true">↗</i>
             </a>
           ) : null}
-          <div className="finder" role="search">
-            <label htmlFor="cari">Cari nama, area, atau jenis servis</label>
-            <input
-              id="cari"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Kemang, ban tubeless, Vespa"
-              autoComplete="off"
-            />
-            <button type="button" className="locate" onClick={locate} disabled={geo === 'asking'} aria-live="polite">
-              {geo === 'asking'
-                ? 'Mencari lokasimu'
-                : geo === 'on'
-                  ? 'Jarak dari lokasimu aktif'
-                  : 'Aktifkan lokasi untuk lihat jarak'}
-            </button>
-            {geo === 'denied' ? (
-              <p className="finder-note" role="status">
-                Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser, lalu coba lagi.
-              </p>
-            ) : null}
-          </div>
         </div>
 
-        <div className="legend" role="group" aria-label="Saring bengkel menurut warna papan">
-          {MODES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="swatch"
-              data-status={item.id}
-              aria-pressed={mode === item.id}
-              onClick={() => setMode(item.id)}
-            >
-              <span className="swatch-count">{counts[item.id] ?? '–'}</span>
-              <span className="swatch-label">{item.label}</span>
-              <span className="swatch-hint">{item.hint}</span>
-            </button>
-          ))}
+        <div className="finder" role="search">
+          <label htmlFor="cari">Cari nama, area, atau jenis servis</label>
+          <input
+            id="cari"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Kemang, ban tubeless, Vespa"
+            autoComplete="off"
+            aria-invalid={problem ? true : undefined}
+            aria-describedby="cari-note"
+          />
+          <p id="cari-note" className="finder-note" data-bad={problem ? 'true' : 'false'} role="status">
+            {problem ?? 'Boleh dikosongkan, daftar tetap tampil lengkap.'}
+          </p>
+          <button type="button" className="locate" onClick={locate} disabled={geo === 'asking'} aria-live="polite">
+            {geo === 'asking'
+              ? 'Menunggu izin lokasi, tombol aktif lagi sebentar'
+              : geo === 'on'
+                ? 'Urut dari yang terdekat. Ketuk untuk ukur ulang'
+                : 'Aktifkan lokasi untuk lihat jarak'}
+          </button>
+          {geo === 'denied' ? (
+            <p className="finder-note" data-bad="true" role="status">
+              Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser, lalu coba lagi.
+            </p>
+          ) : null}
         </div>
       </section>
 
+      <div className="tabs" role="group" aria-label="Saring bengkel menurut warna papan">
+        {MODES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className="tab"
+            data-status={item.id}
+            aria-pressed={mode === item.id}
+            onClick={() => setMode(item.id)}
+          >
+            <span className="tab-count">{counts[item.id] ?? '–'}</span>
+            <span className="tab-label">{item.label}</span>
+            <span className="tab-hint">{item.hint}</span>
+          </button>
+        ))}
+      </div>
+
       <section id="daftar" className="listing" aria-label="Daftar bengkel">
         <div className="list-head">
-          <h2>{mode === 'semua' ? 'Dinding papan, siaga darurat paling atas' : `Papan ${active?.hint}`}</h2>
+          <h2>{mode === 'semua' ? 'Dinding bengkel, siaga darurat paling atas' : `Bengkel ${active?.label.toLowerCase()}`}</h2>
           <span className="section-count" role="status">
-            {rows.length} bengkel
+            {rows.length}&nbsp;bengkel
           </span>
         </div>
 
         {rows.length > 0 ? (
-          <div className="plates">
+          <div className="wall">
             {rows.map(({ shop, km, open }, index) => (
               <BengkelCard key={shop.id} shop={shop} index={index} distanceKm={km} open={open} />
             ))}
           </div>
         ) : (
           <div className="empty">
-            <p>Tidak ada papan yang cocok</p>
-            <span>Coba kata kunci lain, atau ganti warna ke Semua.</span>
+            <p>Tidak ada bengkel yang cocok</p>
+            <span>Coba kata kunci lain, atau ganti filter ke Semua.</span>
             <button
               type="button"
-              className="link-line"
+              className="act act-ink"
               onClick={() => {
                 setQuery('');
                 setMode('semua');
               }}
             >
-              Tampilkan semua bengkel
+              <span>Lihat semua</span>
+              <i aria-hidden="true">↗</i>
             </button>
           </div>
         )}

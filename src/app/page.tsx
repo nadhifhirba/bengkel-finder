@@ -11,14 +11,15 @@ export default async function Home() {
   if (bengkels.length === 0) {
     return (
       <section className="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title" className="hero-title">
+        <h1 id="hero-title" className="mega">
           Dinding papan masih kosong.
         </h1>
         <div className="empty">
           <p>Belum ada bengkel yang terdaftar</p>
           <span>Coba buka lagi nanti.</span>
-          <a className="link-line" href={JAKARTA_MAPS} target="_blank" rel="noreferrer">
-            Cari lewat peta Jakarta
+          <a className="act act-ink" href={JAKARTA_MAPS} target="_blank" rel="noreferrer">
+            <span>Cari lewat peta Jakarta</span>
+            <i aria-hidden="true">↗</i>
           </a>
         </div>
       </section>
