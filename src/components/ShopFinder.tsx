@@ -74,12 +74,12 @@ function queryProblem(raw: string) {
   return null;
 }
 
-export default function ShopFinder({ shops, aside }: { shops: Bengkel[]; aside?: ReactNode }) {
+export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel[]; aside?: ReactNode; serverNow?: number }) {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('semua');
   const [where, setWhere] = useState<Where | null>(null);
   const [geo, setGeo] = useState<Geo>('idle');
-  const [nowMin, setNowMin] = useState<number | null>(null);
+  const [nowMin, setNowMin] = useState<number | null>(serverNow ? wibMinutes(new Date(serverNow)) : null);
 
   useEffect(() => {
     const tick = () => setNowMin(wibMinutes(new Date()));

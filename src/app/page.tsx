@@ -3,6 +3,8 @@ import WeatherBoard from '@/components/WeatherBoard';
 import { getBengkel } from '@/lib/db';
 import { getBmkgWeather } from '@/lib/bmkg';
 
+export const dynamic = 'force-dynamic';
+
 const JAKARTA_MAPS = 'https://www.google.com/maps/search/bengkel+terdekat+jakarta';
 
 export default async function Home() {
@@ -28,7 +30,7 @@ export default async function Home() {
 
   return (
     <>
-      <ShopFinder shops={bengkels} aside={<WeatherBoard weather={weather} />} />
+      <ShopFinder shops={bengkels} serverNow={Date.now()} aside={<WeatherBoard weather={weather} />} />
     </>
   );
 }

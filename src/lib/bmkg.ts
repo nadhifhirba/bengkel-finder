@@ -67,8 +67,8 @@ function buildForecasts(text: string): BmkgForecast[] {
 }
 
 function dayLabel(iso: string) {
-  const date = new Date(`${iso}T00:00:00+07:00`);
-  return `${DAY[date.getDay()]} ${date.getDate()} ${MONTH[date.getMonth()]}`;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return `${DAY[date.getUTCDay()]} ${date.getUTCDate()} ${MONTH[date.getUTCMonth()]}`;
 }
 
 type OpenMeteo = {
