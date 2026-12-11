@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { Action } from '@/components/BengkelCard';
+
 export default function NotFound() {
   return (
     <section className="notfound" aria-labelledby="nf-title">
@@ -8,14 +10,23 @@ export default function NotFound() {
           404
         </p>
         <h1 id="nf-title" className="fallen-title">
-          Papan ini jatuh dari dinding
+          Halaman ini tidak ketemu
         </h1>
-        <p className="fallen-text">Alamat ini tidak ada. Mungkin bengkelnya sudah pindah, atau tautannya salah ketik.</p>
       </div>
-      <Link href="/" className="act act-ink">
-        <span>Balik ke dinding bengkel</span>
-        <i aria-hidden="true">↗</i>
-      </Link>
+      <div className="nf-side">
+        <p className="nf-text">Tautan ini sudah dipindah atau dihapus. Daftar bengkel masih ada.</p>
+        <div className="nf-actions">
+          <Link href="/" className="act act-ink">
+            <i aria-hidden="true">←</i>
+            <span>Kembali ke daftar bengkel</span>
+          </Link>
+          <Action
+            href="https://www.google.com/maps/search/bengkel+terdekat+jakarta"
+            kind="out"
+            label="Cari bengkel lewat peta Jakarta"
+          />
+        </div>
+      </div>
     </section>
   );
 }

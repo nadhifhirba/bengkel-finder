@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import type { Bengkel } from '@/lib/db';
 import { mapsHref, waHref } from '@/lib/links';
@@ -18,58 +18,117 @@ export const LABEL: Record<Status, string> = {
   tutup: 'Sudah tutup',
 };
 
+function minutes(clock: string | null | undefined) {
+  if (!clock) return null;
+  const [h, m] = clock.split('.').map(Number);
+  return h * 60 + (m || 0);
+}
+
+function hoursLine(shop: Bengkel, open: boolean | null, nowMin: number | null) {
+  if (!shop.opens || !shop.closes) return 'Jam buka belum diketahui';
+  if (open === true) return `Buka sampai${NBSP}${shop.closes}`;
+  if (open === false) {
+    const from = minutes(shop.opens);
+    if (nowMin !== null && from !== null && nowMin < from) return `Buka lagi hari ini${NBSP}${shop.opens}`;
+    return `Buka lagi besok${NBSP}${shop.opens}`;
+  }
+  return `${shop.opens}–${shop.closes}`;
+}
+
+type IconKind = 'chat' | 'route' | 'out';
+
+const PATHS: Record<IconKind, string> = {
+  chat: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
+  route: 'M6 20V4m0 0 12 5-12 5',
+  out: 'M7 17 17 7M9 7h8v8',
+};
+
+export function Icon({ kind }: { kind: IconKind }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="22"
+      height="22"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d={PATHS[kind]} />
+    </svg>
+  );
+}
+
+export function Action({
+  href,
+  label,
+  aria,
+  kind,
+  className = 'act',
+  children,
+}: {
+  href: string;
+  label: string;
+  aria?: string;
+  kind: IconKind;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <a className={className} href={href} target="_blank" rel="noreferrer" aria-label={aria}>
+      <i aria-hidden="true">
+        <Icon kind={kind} />
+      </i>
+      <span>{label}</span>
+      {children}
+    </a>
+  );
+}
+
 export default function BengkelCard({
   shop,
   index = 0,
   distanceKm = null,
   open = null,
+  nowMin = null,
 }: {
   shop: Bengkel;
   index?: number;
   distanceKm?: number | null;
   open?: boolean | null;
+  nowMin?: number | null;
 }) {
   const chat = waHref(shop);
   const maps = mapsHref(shop);
   const [main, ...rest] = shop.specialization;
-  const hours = shop.opens && shop.closes ? `${shop.opens}–${shop.closes}` : null;
   const status = statusOf(shop, open);
   const stateText = shop.is_emergency_ready && open === false ? 'Siaga, di luar jam buka' : LABEL[status];
+  const dist = distanceKm !== null ? `${distanceKm.toFixed(1).replace('.', ',')}${NBSP}km` : null;
 
   return (
     <article className="plate" data-status={status} style={{ '--i': Math.min(index, 11) } as CSSProperties}>
-      <p className="plate-state">{stateText}</p>
-      <h3 className="plate-name">{shop.name}</h3>
-      <p className="plate-main">{main ?? 'Servis umum'}</p>
-      {rest.length > 0 ? <p className="plate-rest">{rest.join(' · ')}</p> : null}
-      <dl className="plate-rows">
-        {distanceKm !== null ? (
-          <div>
-            <dt>Jarak</dt>
-            <dd>{`${distanceKm.toFixed(1).replace('.', ',')}${NBSP}km`}</dd>
-          </div>
-        ) : null}
-        <div>
-          <dt>Jam buka</dt>
-          <dd>{hours ?? '–'}</dd>
-        </div>
-      </dl>
+      <div className="plate-head">
+        <h3 className="plate-name">{shop.name}</h3>
+        <p className="plate-state">{stateText}</p>
+      </div>
+      <p className="plate-main">
+        {main ?? 'Servis umum'}
+        {rest.length > 0 ? <span className="plate-rest">{` · ${rest.join(' · ')}`}</span> : null}
+      </p>
+      <p className="plate-hours">
+        <strong>{hoursLine(shop, open, nowMin)}</strong>
+        {dist ? <span className="plate-dist">{dist}</span> : null}
+      </p>
       <p className="plate-addr">{shop.address}</p>
       <div className="plate-actions">
-        <a
-          className="act"
-          href={chat ?? maps}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={chat ? `Chat WhatsApp ${shop.name}` : `Cari kontak ${shop.name} di peta`}
-        >
-          <span>{chat ? 'WhatsApp' : 'Cari kontak'}</span>
-          <i aria-hidden="true">↗</i>
-        </a>
-        <a className="act" href={maps} target="_blank" rel="noreferrer" aria-label={`Buka rute ke ${shop.name}`}>
-          <span>Rute</span>
-          <i aria-hidden="true">↗</i>
-        </a>
+        {chat ? (
+          <Action href={chat} kind="chat" label="Chat WhatsApp" aria={`Chat WhatsApp ${shop.name}`} />
+        ) : (
+          <Action href={maps} kind="out" label="Cari di peta" aria={`Cari kontak ${shop.name} di peta`} />
+        )}
+        <Action href={maps} kind="route" label="Petunjuk arah" aria={`Buka rute ke ${shop.name}`} />
       </div>
     </article>
   );

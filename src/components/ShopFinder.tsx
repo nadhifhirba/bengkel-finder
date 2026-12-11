@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import BengkelCard, { LABEL, statusOf, type Status } from '@/components/BengkelCard';
+import BengkelCard, { Action, LABEL, statusOf, type Status } from '@/components/BengkelCard';
 import type { Bengkel } from '@/lib/db';
 import { contactHref, waHref } from '@/lib/links';
 
@@ -14,10 +14,21 @@ const MAX_QUERY = 60;
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: 'semua', label: 'Semua', hint: 'seluruh daftar' },
-  { id: 'darurat', label: LABEL.darurat, hint: 'papan merah' },
-  { id: 'buka', label: LABEL.buka, hint: 'papan biru' },
-  { id: 'tutup', label: LABEL.tutup, hint: 'papan kuning' },
+  { id: 'darurat', label: LABEL.darurat, hint: 'bisa dihubungi darurat' },
+  { id: 'buka', label: LABEL.buka, hint: 'sedang buka' },
+  { id: 'tutup', label: LABEL.tutup, hint: 'buka lagi nanti' },
 ];
+
+function matches(mode: Mode, shop: Bengkel, open: boolean | null) {
+  if (mode === 'semua') return true;
+  if (mode === 'darurat') return shop.is_emergency_ready;
+  return mode === 'buka' ? open !== false : open === false;
+}
+
+function rank(shop: Bengkel, open: boolean | null) {
+  const status = statusOf(shop, open);
+  return status === 'darurat' ? 0 : status === 'buka' ? 1 : 2;
+}
 
 function minutes(clock: string | null | undefined) {
   if (!clock) return null;
@@ -63,7 +74,7 @@ function queryProblem(raw: string) {
   return null;
 }
 
-export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
+export default function ShopFinder({ shops, aside }: { shops: Bengkel[]; aside?: ReactNode }) {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('semua');
   const [where, setWhere] = useState<Where | null>(null);
@@ -106,8 +117,9 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
   const counts = useMemo(() => {
     const tally: Record<Mode, number | null> = { semua: all.length, darurat: 0, buka: 0, tutup: 0 };
     for (const { shop, open } of all) {
-      const status = statusOf(shop, open);
-      tally[status] = (tally[status] ?? 0) + 1;
+      if (matches('darurat', shop, open)) tally.darurat = (tally.darurat ?? 0) + 1;
+      if (matches('buka', shop, open)) tally.buka = (tally.buka ?? 0) + 1;
+      if (matches('tutup', shop, open)) tally.tutup = (tally.tutup ?? 0) + 1;
     }
     if (nowMin === null) {
       tally.buka = null;
@@ -121,17 +133,22 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
   const rows = useMemo(() => {
     const q = problem ? '' : query.trim().toLowerCase();
     const list = all.filter(({ shop, open }) => {
-      if (mode !== 'semua' && statusOf(shop, open) !== mode) return false;
+      if (!matches(mode, shop, open)) return false;
       if (!q) return true;
       return [shop.name, shop.address, ...shop.specialization].join(' ').toLowerCase().includes(q);
     });
-    if (where) {
-      list.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
-    }
+    list.sort((a, b) => {
+      const byRank = rank(a.shop, a.open) - rank(b.shop, b.open);
+      if (byRank !== 0) return byRank;
+      return where ? (a.km ?? Infinity) - (b.km ?? Infinity) : 0;
+    });
     return list;
   }, [all, query, mode, where, problem]);
 
-  const emergency = shops.find((shop) => shop.is_emergency_ready) ?? shops[0];
+  const emergency =
+    shops.find((shop) => shop.is_emergency_ready && isOpen(shop, nowMin) !== false) ??
+    shops.find((shop) => shop.is_emergency_ready) ??
+    shops[0];
   const active = MODES.find((item) => item.id === mode);
 
   return (
@@ -142,12 +159,14 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
             <span>Motor</span>
             <span>mogok?</span>
           </h1>
-          <p className="lead">Cari papan yang menyala.</p>
+          <p className="lead">Bengkel siaga darurat dan jam bukanya, satu ketukan ke WhatsApp.</p>
           {emergency ? (
-            <a className="act act-sos" href={contactHref(emergency)} target="_blank" rel="noreferrer">
-              <span>{waHref(emergency) ? 'Chat bengkel siaga darurat' : 'Peta bengkel siaga darurat'}</span>
-              <i aria-hidden="true">↗</i>
-            </a>
+            <Action
+              className="act act-sos"
+              href={contactHref(emergency)}
+              kind={waHref(emergency) ? 'chat' : 'out'}
+              label={waHref(emergency) ? `Chat ${emergency.name}, siaga darurat` : `Cari ${emergency.name} di peta`}
+            />
           ) : null}
         </div>
 
@@ -158,30 +177,34 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Kemang, ban tubeless, Vespa"
+            placeholder="Kemang, ban, Vespa"
             autoComplete="off"
             aria-invalid={problem ? true : undefined}
             aria-describedby="cari-note"
           />
           <p id="cari-note" className="finder-note" data-bad={problem ? 'true' : 'false'} role="status">
-            {problem ?? 'Boleh dikosongkan, daftar tetap tampil lengkap.'}
+            {problem}
           </p>
           <button type="button" className="locate" onClick={locate} disabled={geo === 'asking'} aria-live="polite">
             {geo === 'asking'
-              ? 'Menunggu izin lokasi, tombol aktif lagi sebentar'
+              ? 'Menunggu izin lokasi…'
               : geo === 'on'
-                ? 'Urut dari yang terdekat. Ketuk untuk ukur ulang'
-                : 'Aktifkan lokasi untuk lihat jarak'}
+                ? 'Diurutkan dari yang terdekat. Ketuk untuk ukur ulang'
+                : 'Urutkan dari lokasi saya'}
           </button>
           {geo === 'denied' ? (
             <p className="finder-note" data-bad="true" role="status">
               Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser, lalu coba lagi.
             </p>
           ) : null}
+          {aside}
         </div>
       </section>
 
-      <div className="tabs" role="group" aria-label="Saring bengkel menurut warna papan">
+      <p className="tabs-cap" id="tabs-cap">
+        Ketuk satu kotak untuk menyaring daftar
+      </p>
+      <div className="tabs" role="group" aria-labelledby="tabs-cap">
         {MODES.map((item) => (
           <button
             key={item.id}
@@ -200,7 +223,7 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
 
       <section id="daftar" className="listing" aria-label="Daftar bengkel">
         <div className="list-head">
-          <h2>{mode === 'semua' ? 'Dinding bengkel, siaga darurat paling atas' : `Bengkel ${active?.label.toLowerCase()}`}</h2>
+          <h2>{mode === 'semua' ? 'Bengkel di Jakarta, siaga darurat paling atas' : `Bengkel ${active?.label.toLowerCase()}`}</h2>
           <span className="section-count" role="status">
             {rows.length}&nbsp;bengkel
           </span>
@@ -208,9 +231,17 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
 
         {rows.length > 0 ? (
           <div className="wall">
-            {rows.map(({ shop, km, open }, index) => (
-              <BengkelCard key={shop.id} shop={shop} index={index} distanceKm={km} open={open} />
-            ))}
+            {rows.map(({ shop, km, open }, index) => {
+              const prev = rows[index - 1];
+              const firstClosed =
+                statusOf(shop, open) === 'tutup' && index > 0 && statusOf(prev.shop, prev.open) !== 'tutup';
+              return (
+                <Fragment key={shop.id}>
+                  {firstClosed ? <p className="wall-sep">Tutup sekarang</p> : null}
+                  <BengkelCard shop={shop} index={index} distanceKm={km} open={open} nowMin={nowMin} />
+                </Fragment>
+              );
+            })}
           </div>
         ) : (
           <div className="empty">
@@ -224,8 +255,7 @@ export default function ShopFinder({ shops }: { shops: Bengkel[] }) {
                 setMode('semua');
               }}
             >
-              <span>Lihat semua</span>
-              <i aria-hidden="true">↗</i>
+              <span>Lihat semua bengkel</span>
             </button>
           </div>
         )}

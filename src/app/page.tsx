@@ -12,14 +12,14 @@ export default async function Home() {
     return (
       <section className="hero" aria-labelledby="hero-title">
         <h1 id="hero-title" className="mega">
-          Dinding papan masih kosong.
+          Belum ada bengkel di daftar.
         </h1>
         <div className="empty">
           <p>Belum ada bengkel yang terdaftar</p>
           <span>Coba buka lagi nanti.</span>
           <a className="act act-ink" href={JAKARTA_MAPS} target="_blank" rel="noreferrer">
-            <span>Cari lewat peta Jakarta</span>
             <i aria-hidden="true">↗</i>
+            <span>Cari lewat peta Jakarta</span>
           </a>
         </div>
       </section>
@@ -28,8 +28,7 @@ export default async function Home() {
 
   return (
     <>
-      <ShopFinder shops={bengkels} />
-      <WeatherBoard weather={weather} />
+      <ShopFinder shops={bengkels} aside={<WeatherBoard weather={weather} />} />
     </>
   );
 }

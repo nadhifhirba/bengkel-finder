@@ -29,7 +29,7 @@ export function usesSeedData() {
 
 export async function getBengkel(): Promise<Bengkel[]> {
   if (!connectionString) {
-    return sortRows(SEED_BENGKEL).slice(0, 10);
+    return sortRows(SEED_BENGKEL).slice(0, 12);
   }
 
   const sql = neon(connectionString);
@@ -37,7 +37,7 @@ export async function getBengkel(): Promise<Bengkel[]> {
     SELECT id, name, specialization, address, is_emergency_ready, contact_wa
     FROM bengkel
     ORDER BY is_emergency_ready DESC, name ASC
-    LIMIT 10
+    LIMIT 12
   `;
   return rows as Bengkel[];
 }

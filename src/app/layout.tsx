@@ -13,21 +13,21 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3116"),
-  title: "Bengkel Tangan: papan bengkel Jakarta, merah artinya siaga",
+  title: "Bengkel Tangan: bengkel motor Jakarta yang buka sekarang",
   description:
-    "Dinding papan bengkel Jakarta. Merah siaga darurat, biru buka sekarang, kuning sudah tutup. Satu ketukan ke WhatsApp.",
+    "Daftar bengkel Jakarta menurut jam buka dan jarak. Siaga darurat paling atas, satu ketukan ke WhatsApp.",
   keywords: ["bengkel jakarta", "bengkel terdekat", "bengkel motor", "ban bocor", "mogok"],
   openGraph: {
-    title: "Bengkel Tangan: papan bengkel Jakarta, merah artinya siaga",
-    description: "Merah siaga darurat, biru buka sekarang, kuning sudah tutup.",
+    title: "Bengkel Tangan: bengkel motor Jakarta yang buka sekarang",
+    description: "Siaga darurat, buka sekarang, dan sudah tutup dalam satu daftar.",
     locale: "id_ID",
     type: "website",
-    images: [{ url: "/og.png", alt: "Dinding papan nama Bengkel Tangan" }],
+    images: [{ url: "/og.png", alt: "Daftar bengkel Bengkel Tangan" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bengkel Tangan: papan bengkel Jakarta, merah artinya siaga",
-    description: "Merah siaga darurat, biru buka sekarang, kuning sudah tutup.",
+    title: "Bengkel Tangan: bengkel motor Jakarta yang buka sekarang",
+    description: "Siaga darurat, buka sekarang, dan sudah tutup dalam satu daftar.",
     images: ["/og.png"],
   },
 };
@@ -47,6 +47,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         </a>
         <header className="bar">
           <Link href="/" className="bar-name" aria-label="Bengkel Tangan, ke halaman utama">
+            <svg className="bar-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+              <path d="M10 2v8M22 2v8" stroke="currentColor" strokeWidth="2.5" />
+              <rect x="3" y="10" width="26" height="14" fill="currentColor" />
+              <circle cx="16" cy="17" r="4" fill="#f2b400" />
+              <path d="M16 24v6" stroke="#f2b400" strokeWidth="2.5" />
+            </svg>
             <span>Bengkel</span>
             <span className="bar-plate">Tangan</span>
           </Link>
