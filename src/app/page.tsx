@@ -9,6 +9,9 @@ const JAKARTA_MAPS = 'https://www.google.com/maps/search/bengkel+terdekat+jakart
 
 export default async function Home() {
   const [bengkels, weather] = await Promise.all([getBengkel(), getBmkgWeather()]);
+  // Rendered once per request (force-dynamic), so the first paint shows real open/closed state.
+  // eslint-disable-next-line react-hooks/purity
+  const serverNow = Date.now();
 
   if (bengkels.length === 0) {
     return (
@@ -30,7 +33,7 @@ export default async function Home() {
 
   return (
     <>
-      <ShopFinder shops={bengkels} serverNow={Date.now()} aside={<WeatherBoard weather={weather} />} />
+      <ShopFinder shops={bengkels} serverNow={serverNow} aside={<WeatherBoard weather={weather} />} />
     </>
   );
 }
