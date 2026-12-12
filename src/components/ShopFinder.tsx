@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import BengkelCard, { Action, LABEL, statusOf, type Status } from '@/components/BengkelCard';
 import type { Bengkel } from '@/lib/db';
+import { timingOf } from '@/lib/hours';
 import { contactHref, waHref } from '@/lib/links';
 
 type Mode = 'semua' | Status;
@@ -30,30 +31,8 @@ function rank(shop: Bengkel, open: boolean | null) {
   return status === 'darurat' ? 0 : status === 'buka' ? 1 : 2;
 }
 
-function minutes(clock: string | null | undefined) {
-  if (!clock) return null;
-  const [h, m] = clock.split('.').map(Number);
-  return h * 60 + (m || 0);
-}
-
-function wibMinutes(now: Date) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Jakarta',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
-  const h = Number(parts.find((p) => p.type === 'hour')?.value);
-  const m = Number(parts.find((p) => p.type === 'minute')?.value);
-  return h * 60 + m;
-}
-
-function isOpen(shop: Bengkel, nowMin: number | null) {
-  if (nowMin === null) return null;
-  const from = minutes(shop.opens);
-  const to = minutes(shop.closes);
-  if (from === null || to === null) return null;
-  return nowMin >= from && nowMin < to;
+function isOpen(shop: Bengkel, nowMs: number | null) {
+  return nowMs === null ? null : timingOf(shop, nowMs).open;
 }
 
 function distance(from: Where, shop: Bengkel) {
@@ -79,10 +58,10 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
   const [mode, setMode] = useState<Mode>('semua');
   const [where, setWhere] = useState<Where | null>(null);
   const [geo, setGeo] = useState<Geo>('idle');
-  const [nowMin, setNowMin] = useState<number | null>(serverNow ? wibMinutes(new Date(serverNow)) : null);
+  const [nowMs, setNowMs] = useState<number | null>(serverNow ?? null);
 
   useEffect(() => {
-    const tick = () => setNowMin(wibMinutes(new Date()));
+    const tick = () => setNowMs(Date.now());
     tick();
     const timer = window.setInterval(tick, 60_000);
     return () => window.clearInterval(timer);
@@ -109,9 +88,9 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
       shops.map((shop) => ({
         shop,
         km: where ? distance(where, shop) : null,
-        open: isOpen(shop, nowMin),
+        open: isOpen(shop, nowMs),
       })),
-    [shops, where, nowMin],
+    [shops, where, nowMs],
   );
 
   const counts = useMemo(() => {
@@ -121,12 +100,12 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
       if (matches('buka', shop, open)) tally.buka = (tally.buka ?? 0) + 1;
       if (matches('tutup', shop, open)) tally.tutup = (tally.tutup ?? 0) + 1;
     }
-    if (nowMin === null) {
+    if (nowMs === null) {
       tally.buka = null;
       tally.tutup = null;
     }
     return tally;
-  }, [all, nowMin]);
+  }, [all, nowMs]);
 
   const problem = queryProblem(query);
 
@@ -146,7 +125,7 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
   }, [all, query, mode, where, problem]);
 
   const emergency =
-    shops.find((shop) => shop.is_emergency_ready && isOpen(shop, nowMin) !== false) ??
+    shops.find((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) !== false) ??
     shops.find((shop) => shop.is_emergency_ready) ??
     shops[0];
   const active = MODES.find((item) => item.id === mode);
@@ -238,7 +217,7 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
               return (
                 <Fragment key={shop.id}>
                   {firstClosed ? <p className="wall-sep">Tutup sekarang</p> : null}
-                  <BengkelCard shop={shop} index={index} distanceKm={km} open={open} nowMin={nowMin} />
+                  <BengkelCard shop={shop} index={index} distanceKm={km} open={open} nowMs={nowMs} />
                 </Fragment>
               );
             })}

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import type { Bengkel } from '@/lib/db';
+import { timingOf } from '@/lib/hours';
 import { mapsHref, waHref } from '@/lib/links';
 
 const NBSP = String.fromCharCode(160);
@@ -18,19 +19,12 @@ export const LABEL: Record<Status, string> = {
   tutup: 'Sudah tutup',
 };
 
-function minutes(clock: string | null | undefined) {
-  if (!clock) return null;
-  const [h, m] = clock.split('.').map(Number);
-  return h * 60 + (m || 0);
-}
-
-function hoursLine(shop: Bengkel, open: boolean | null, nowMin: number | null) {
+function hoursLine(shop: Bengkel, open: boolean | null, nowMs: number | null) {
   if (!shop.opens || !shop.closes) return 'Jam buka belum diketahui';
   if (open === true) return `Buka sampai${NBSP}${shop.closes}`;
   if (open === false) {
-    const from = minutes(shop.opens);
-    if (nowMin !== null && from !== null && nowMin < from) return `Buka lagi hari ini${NBSP}${shop.opens}`;
-    return `Buka lagi besok${NBSP}${shop.opens}`;
+    const today = nowMs !== null && timingOf(shop, nowMs).opensToday;
+    return today ? `Buka lagi hari ini${NBSP}${shop.opens}` : `Buka lagi besok${NBSP}${shop.opens}`;
   }
   return `${shop.opens}–${shop.closes}`;
 }
@@ -92,13 +86,13 @@ export default function BengkelCard({
   index = 0,
   distanceKm = null,
   open = null,
-  nowMin = null,
+  nowMs = null,
 }: {
   shop: Bengkel;
   index?: number;
   distanceKm?: number | null;
   open?: boolean | null;
-  nowMin?: number | null;
+  nowMs?: number | null;
 }) {
   const chat = waHref(shop);
   const maps = mapsHref(shop);
@@ -118,7 +112,7 @@ export default function BengkelCard({
         {rest.length > 0 ? <span className="plate-rest">{` · ${rest.join(' · ')}`}</span> : null}
       </p>
       <p className="plate-hours">
-        <strong>{hoursLine(shop, open, nowMin)}</strong>
+        <strong>{hoursLine(shop, open, nowMs)}</strong>
         {dist ? <span className="plate-dist">{dist}</span> : null}
       </p>
       <p className="plate-addr">{shop.address}</p>
