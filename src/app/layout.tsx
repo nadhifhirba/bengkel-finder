@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { SwRegister } from '@/components/sw-register';
 import Link from "next/link";
 import type { ReactNode } from "react";
 import "@fontsource/bungee/400.css";
@@ -12,6 +13,8 @@ import { usesSeedData } from "@/lib/db";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: 'Bengkel' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3116"),
   title: "Bengkel Tangan: bengkel motor Jakarta yang buka sekarang",
   description:
@@ -33,6 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  viewportFit: 'cover',
   width: "device-width",
   initialScale: 1,
   themeColor: "#f2f2ee",
@@ -42,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="id" suppressHydrationWarning>
       <body>
+        <SwRegister />
         <a href="#main" className="skip-link">
           Langsung ke isi
         </a>
