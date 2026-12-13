@@ -13,7 +13,7 @@ import { usesSeedData } from "@/lib/db";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  appleWebApp: { capable: true, title: 'Bengkel' },
+  appleWebApp: { capable: true, title: 'Bengkel', statusBarStyle: 'default' },
   icons: { apple: '/icons/apple-touch-icon.png' },
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3116"),
   title: "Bengkel Tangan: bengkel motor Jakarta yang buka sekarang",
