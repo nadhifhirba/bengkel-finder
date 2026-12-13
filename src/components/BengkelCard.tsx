@@ -118,9 +118,21 @@ export default function BengkelCard({
       <p className="plate-addr">{shop.address}</p>
       <div className="plate-actions">
         {chat ? (
-          <Action href={chat} kind="chat" label="Chat WhatsApp" aria={`Chat WhatsApp ${shop.name}`} />
+          <Action
+            className="act act-ink"
+            href={chat}
+            kind="chat"
+            label="Chat WhatsApp"
+            aria={`Chat WhatsApp ${shop.name}`}
+          />
         ) : (
-          <Action href={maps} kind="out" label="Cari di peta" aria={`Cari kontak ${shop.name} di peta`} />
+          <Action
+            className="act act-ink"
+            href={maps}
+            kind="out"
+            label="Cari di peta"
+            aria={`Cari kontak ${shop.name} di peta`}
+          />
         )}
         <Action href={maps} kind="route" label="Petunjuk arah" aria={`Buka rute ke ${shop.name}`} />
       </div>

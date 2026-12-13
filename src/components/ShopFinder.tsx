@@ -53,7 +53,21 @@ function queryProblem(raw: string) {
   return null;
 }
 
-export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel[]; aside?: ReactNode; serverNow?: number }) {
+function searchable(shop: Bengkel) {
+  return [shop.name, shop.address, ...shop.specialization].join(' ').toLowerCase();
+}
+
+export default function ShopFinder({
+  shops,
+  aside,
+  after,
+  serverNow,
+}: {
+  shops: Bengkel[];
+  aside?: ReactNode;
+  after?: ReactNode;
+  serverNow?: number;
+}) {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<Mode>('semua');
   const [where, setWhere] = useState<Where | null>(null);
@@ -93,9 +107,14 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
     [shops, where, nowMs],
   );
 
+  const problem = queryProblem(query);
+  const q = problem ? '' : query.trim().toLowerCase();
+
+  const found = useMemo(() => (q ? all.filter(({ shop }) => searchable(shop).includes(q)) : all), [all, q]);
+
   const counts = useMemo(() => {
-    const tally: Record<Mode, number | null> = { semua: all.length, darurat: 0, buka: 0, tutup: 0 };
-    for (const { shop, open } of all) {
+    const tally: Record<Mode, number | null> = { semua: found.length, darurat: 0, buka: 0, tutup: 0 };
+    for (const { shop, open } of found) {
       if (matches('darurat', shop, open)) tally.darurat = (tally.darurat ?? 0) + 1;
       if (matches('buka', shop, open)) tally.buka = (tally.buka ?? 0) + 1;
       if (matches('tutup', shop, open)) tally.tutup = (tally.tutup ?? 0) + 1;
@@ -105,30 +124,60 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
       tally.tutup = null;
     }
     return tally;
-  }, [all, nowMs]);
-
-  const problem = queryProblem(query);
+  }, [found, nowMs]);
 
   const rows = useMemo(() => {
-    const q = problem ? '' : query.trim().toLowerCase();
-    const list = all.filter(({ shop, open }) => {
-      if (!matches(mode, shop, open)) return false;
-      if (!q) return true;
-      return [shop.name, shop.address, ...shop.specialization].join(' ').toLowerCase().includes(q);
-    });
+    const list = found.filter(({ shop, open }) => matches(mode, shop, open));
     list.sort((a, b) => {
       const byRank = rank(a.shop, a.open) - rank(b.shop, b.open);
       if (byRank !== 0) return byRank;
       return where ? (a.km ?? Infinity) - (b.km ?? Infinity) : 0;
     });
     return list;
-  }, [all, query, mode, where, problem]);
+  }, [found, mode, where]);
 
   const emergency =
     shops.find((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) !== false) ??
     shops.find((shop) => shop.is_emergency_ready) ??
     shops[0];
   const active = MODES.find((item) => item.id === mode);
+  const activeLabel = active?.label.toLowerCase() ?? '';
+  const shown = query.trim();
+  const others = counts.semua ?? 0;
+
+  let empty: { title: string; text: string; button: string; reset: () => void };
+  if (q && mode === 'semua') {
+    empty = {
+      title: `Tidak ada bengkel untuk “${shown}”`,
+      text: 'Coba nama area atau jenis servis lain, misalnya Kemang atau ban.',
+      button: 'Hapus pencarian',
+      reset: () => setQuery(''),
+    };
+  } else if (q && others > 0) {
+    empty = {
+      title: `Tidak ada bengkel ${activeLabel} untuk “${shown}”`,
+      text: `Ada ${others} bengkel lain yang cocok dengan “${shown}”.`,
+      button: 'Lihat di Semua',
+      reset: () => setMode('semua'),
+    };
+  } else if (q) {
+    empty = {
+      title: `Tidak ada bengkel untuk “${shown}”`,
+      text: 'Kata kunci ini tidak cocok dengan bengkel mana pun di daftar.',
+      button: 'Hapus pencarian',
+      reset: () => {
+        setQuery('');
+        setMode('semua');
+      },
+    };
+  } else {
+    empty = {
+      title: `Belum ada bengkel ${activeLabel} saat ini`,
+      text: `Semua ${counts.semua ?? 0} bengkel ada di daftar lengkap.`,
+      button: 'Lihat semua bengkel',
+      reset: () => setMode('semua'),
+    };
+  }
 
   return (
     <>
@@ -176,33 +225,37 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
               Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser, lalu coba lagi.
             </p>
           ) : null}
+          <p className="tabs-cap" id="tabs-cap">
+            Saring daftar
+          </p>
+          <div className="tabs" role="group" aria-labelledby="tabs-cap">
+            {MODES.map((item) => {
+              const count = counts[item.id];
+              const none = item.id !== 'semua' && count === 0 && mode !== item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="tab"
+                  data-status={item.id}
+                  aria-pressed={mode === item.id}
+                  disabled={none}
+                  onClick={() => setMode(item.id)}
+                >
+                  <span className="tab-count">{count ?? '–'}</span>
+                  <span className="tab-label">{item.label}</span>
+                  <span className="tab-hint">{none ? 'belum ada saat ini' : item.hint}</span>
+                </button>
+              );
+            })}
+          </div>
           {aside}
         </div>
       </section>
 
-      <p className="tabs-cap" id="tabs-cap">
-        Ketuk satu kotak untuk menyaring daftar
-      </p>
-      <div className="tabs" role="group" aria-labelledby="tabs-cap">
-        {MODES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className="tab"
-            data-status={item.id}
-            aria-pressed={mode === item.id}
-            onClick={() => setMode(item.id)}
-          >
-            <span className="tab-count">{counts[item.id] ?? '–'}</span>
-            <span className="tab-label">{item.label}</span>
-            <span className="tab-hint">{item.hint}</span>
-          </button>
-        ))}
-      </div>
-
       <section id="daftar" className="listing" aria-label="Daftar bengkel">
         <div className="list-head">
-          <h2>{mode === 'semua' ? 'Bengkel di Jakarta, siaga darurat paling atas' : `Bengkel ${active?.label.toLowerCase()}`}</h2>
+          <h2>{mode === 'semua' ? 'Bengkel motor di Jakarta, siaga darurat paling atas' : `Bengkel ${activeLabel}`}</h2>
           <span className="section-count" role="status">
             {rows.length}&nbsp;bengkel
           </span>
@@ -224,21 +277,15 @@ export default function ShopFinder({ shops, aside, serverNow }: { shops: Bengkel
           </div>
         ) : (
           <div className="empty">
-            <p>Tidak ada bengkel yang cocok</p>
-            <span>Coba kata kunci lain, atau ganti filter ke Semua.</span>
-            <button
-              type="button"
-              className="act act-ink"
-              onClick={() => {
-                setQuery('');
-                setMode('semua');
-              }}
-            >
-              <span>Lihat semua bengkel</span>
+            <p>{empty.title}</p>
+            <span>{empty.text}</span>
+            <button type="button" className="act act-ink" onClick={empty.reset}>
+              <span>{empty.button}</span>
             </button>
           </div>
         )}
       </section>
+      {after}
     </>
   );
 }

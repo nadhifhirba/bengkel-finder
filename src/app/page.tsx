@@ -33,7 +33,12 @@ export default async function Home() {
 
   return (
     <>
-      <ShopFinder shops={bengkels} serverNow={serverNow} aside={<WeatherBoard weather={weather} />} />
+      <ShopFinder
+        shops={bengkels}
+        serverNow={serverNow}
+        aside={<WeatherBoard weather={weather} id="cuaca" className="weather-wide" />}
+        after={<WeatherBoard weather={weather} id="cuaca-bawah" className="weather-narrow" />}
+      />
     </>
   );
 }

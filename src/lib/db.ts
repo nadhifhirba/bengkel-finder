@@ -23,13 +23,19 @@ function sortRows(rows: Bengkel[]) {
   });
 }
 
+const NOT_MOTOR = /\b(mobil|truk|diesel|bus)\b/i;
+
+function motorOnly(rows: Bengkel[]) {
+  return rows.filter((row) => !row.specialization.some((item) => NOT_MOTOR.test(item)));
+}
+
 export function usesSeedData() {
   return !connectionString;
 }
 
 export async function getBengkel(): Promise<Bengkel[]> {
   if (!connectionString) {
-    return sortRows(SEED_BENGKEL).slice(0, 12);
+    return motorOnly(sortRows(SEED_BENGKEL)).slice(0, 12);
   }
 
   const sql = neon(connectionString);
@@ -37,7 +43,7 @@ export async function getBengkel(): Promise<Bengkel[]> {
     SELECT id, name, specialization, address, is_emergency_ready, contact_wa
     FROM bengkel
     ORDER BY is_emergency_ready DESC, name ASC
-    LIMIT 12
+    LIMIT 40
   `;
-  return rows as Bengkel[];
+  return motorOnly(rows as Bengkel[]).slice(0, 12);
 }
