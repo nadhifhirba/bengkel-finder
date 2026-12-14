@@ -134,7 +134,12 @@ export default function BengkelCard({
             aria={`Cari kontak ${shop.name} di peta`}
           />
         )}
-        <Action href={maps} kind="route" label="Petunjuk arah" aria={`Buka rute ke ${shop.name}`} />
+        {chat ? (
+          <a className="route" href={maps} target="_blank" rel="noreferrer" aria-label={`Buka rute ke ${shop.name}`}>
+            <Icon kind="route" />
+            <span>Petunjuk arah</span>
+          </a>
+        ) : null}
       </div>
     </article>
   );

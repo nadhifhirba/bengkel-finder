@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import BengkelCard, { Action, LABEL, statusOf, type Status } from '@/components/BengkelCard';
 import type { Bengkel } from '@/lib/db';
@@ -9,7 +9,17 @@ import { contactHref, waHref } from '@/lib/links';
 
 type Mode = 'semua' | Status;
 type Where = { lat: number; lng: number };
-type Geo = 'idle' | 'asking' | 'on' | 'denied';
+type Geo = 'idle' | 'asking' | 'on' | 'slow' | 'denied' | 'area';
+
+const AREAS: { id: string; label: string; at: Where }[] = [
+  { id: 'pusat', label: 'Pusat', at: { lat: -6.1805, lng: 106.8284 } },
+  { id: 'selatan', label: 'Selatan', at: { lat: -6.2615, lng: 106.8106 } },
+  { id: 'timur', label: 'Timur', at: { lat: -6.225, lng: 106.9004 } },
+  { id: 'barat', label: 'Barat', at: { lat: -6.1683, lng: 106.7589 } },
+  { id: 'utara', label: 'Utara', at: { lat: -6.1384, lng: 106.8636 } },
+];
+
+const GEO_WAIT_MS = 6000;
 
 const MAX_QUERY = 60;
 
@@ -73,6 +83,9 @@ export default function ShopFinder({
   const [where, setWhere] = useState<Where | null>(null);
   const [geo, setGeo] = useState<Geo>('idle');
   const [nowMs, setNowMs] = useState<number | null>(serverNow ?? null);
+  const [area, setArea] = useState<string | null>(null);
+  const waitRef = useRef<number | null>(null);
+  const askRef = useRef(0);
 
   useEffect(() => {
     const tick = () => setNowMs(Date.now());
@@ -81,20 +94,46 @@ export default function ShopFinder({
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => () => {
+    if (waitRef.current) window.clearTimeout(waitRef.current);
+  }, []);
+
   function locate() {
     if (!navigator.geolocation) {
       setGeo('denied');
       return;
     }
+    const ask = ++askRef.current;
     setGeo('asking');
+    if (waitRef.current) window.clearTimeout(waitRef.current);
+    waitRef.current = window.setTimeout(() => {
+      if (askRef.current === ask) setGeo((now) => (now === 'asking' ? 'slow' : now));
+    }, GEO_WAIT_MS);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (askRef.current !== ask) return;
+        if (waitRef.current) window.clearTimeout(waitRef.current);
         setWhere({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setArea(null);
         setGeo('on');
       },
-      () => setGeo('denied'),
-      { enableHighAccuracy: false, timeout: 10_000 },
+      () => {
+        if (askRef.current !== ask) return;
+        if (waitRef.current) window.clearTimeout(waitRef.current);
+        setGeo('denied');
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
     );
+  }
+
+  function pickArea(id: string) {
+    const picked = AREAS.find((item) => item.id === id);
+    if (!picked) return;
+    askRef.current += 1;
+    if (waitRef.current) window.clearTimeout(waitRef.current);
+    setWhere(picked.at);
+    setArea(picked.label);
+    setGeo('area');
   }
 
   const all = useMemo(
@@ -183,6 +222,20 @@ export default function ShopFinder({
     <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-main">
+          <picture className="hero-art">
+            <source media="(max-width: 1023px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
+            <img
+              src="/hero-1600.webp"
+              srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
+              sizes="(min-width: 1024px) 34vw, 1px"
+              width={1600}
+              height={900}
+              alt="Mesin motor di atas meja bengkel, dengan kunci pas, busi, dan kotak perkakas merah yang terbuka."
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
           <h1 id="hero-title" className="mega">
             <span>Motor</span>
             <span>mogok?</span>
@@ -218,12 +271,33 @@ export default function ShopFinder({
               ? 'Menunggu izin lokasi…'
               : geo === 'on'
                 ? 'Diurutkan dari yang terdekat. Ketuk untuk ukur ulang'
-                : 'Urutkan dari lokasi saya'}
+                : geo === 'area'
+                  ? `Diurutkan dari Jakarta ${area}. Ketuk untuk pakai lokasi`
+                  : 'Urutkan dari lokasi saya'}
           </button>
-          {geo === 'denied' ? (
-            <p className="finder-note" data-bad="true" role="status">
-              Lokasi tidak bisa dibaca. Izinkan akses lokasi di browser, lalu coba lagi.
-            </p>
+          {geo === 'slow' || geo === 'denied' || geo === 'area' ? (
+            <div className="areas" data-state={geo}>
+              {geo !== 'area' ? (
+                <p className="areas-note" role="status">
+                  {geo === 'slow'
+                    ? 'Lokasi belum terbaca. Pilih area terdekat dulu:'
+                    : 'Lokasi tidak bisa dibaca. Pilih area terdekat:'}
+                </p>
+              ) : null}
+              <div className="areas-row" role="group" aria-label="Area Jakarta">
+                {AREAS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="area"
+                    aria-pressed={area === item.label}
+                    onClick={() => pickArea(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : null}
           <p className="tabs-cap" id="tabs-cap">
             Saring daftar

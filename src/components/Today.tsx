@@ -9,15 +9,12 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', '
 const NBSP = String.fromCharCode(160);
 
 export default function Today() {
-  const [text, setText] = useState({ long: '', short: '' });
+  const [text, setText] = useState('');
 
   useEffect(() => {
     const tick = () => {
       const d = wibDate(Date.now());
-      setText({
-        long: `${DAYS[d.day]},${NBSP}${d.date} ${MONTHS[d.month]} ${d.year}`,
-        short: `${DAYS[d.day].slice(0, 3)},${NBSP}${d.date}${NBSP}${MONTHS[d.month]}`,
-      });
+      setText(`${DAYS[d.day]},${NBSP}${d.date}${NBSP}${MONTHS[d.month]}`);
     };
     tick();
     const timer = window.setInterval(tick, 30_000);
@@ -26,8 +23,7 @@ export default function Today() {
 
   return (
     <p className="bar-date" suppressHydrationWarning>
-      <span className="long">{text.long || NBSP}</span>
-      <span className="short">{text.short || NBSP}</span>
+      {text || NBSP}
     </p>
   );
 }
