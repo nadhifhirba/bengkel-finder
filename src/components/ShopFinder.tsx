@@ -24,12 +24,14 @@ const GEO_WAIT_MS = 6000;
 
 const MAX_QUERY = 60;
 
-const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: 'semua', label: 'Semua', hint: 'seluruh daftar' },
-  { id: 'darurat', label: LABEL.darurat, hint: 'bisa dihubungi darurat' },
-  { id: 'buka', label: LABEL.buka, hint: 'sedang buka' },
-  { id: 'tutup', label: LABEL.tutup, hint: 'buka lagi nanti' },
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'semua', label: 'Semua' },
+  { id: 'darurat', label: LABEL.darurat },
+  { id: 'buka', label: LABEL.buka },
+  { id: 'tutup', label: LABEL.tutup },
 ];
+
+const JAKARTA_MAPS = 'https://www.google.com/maps/search/bengkel+motor+jakarta';
 
 function matches(mode: Mode, shop: Bengkel, open: boolean | null) {
   if (mode === 'semua') return true;
@@ -85,6 +87,7 @@ export default function ShopFinder({
   const [geo, setGeo] = useState<Geo>('idle');
   const [nowMs, setNowMs] = useState<number | null>(serverNow ?? null);
   const [area, setArea] = useState<string | null>(null);
+  const [picker, setPicker] = useState(false);
   const waitRef = useRef<number | null>(null);
   const askRef = useRef(0);
 
@@ -102,13 +105,16 @@ export default function ShopFinder({
   function locate() {
     if (!navigator.geolocation) {
       setGeo('denied');
+      setPicker(true);
       return;
     }
     const ask = ++askRef.current;
     setGeo('asking');
     if (waitRef.current) window.clearTimeout(waitRef.current);
     waitRef.current = window.setTimeout(() => {
-      if (askRef.current === ask) setGeo((now) => (now === 'asking' ? 'slow' : now));
+      if (askRef.current !== ask) return;
+      setGeo((now) => (now === 'asking' ? 'slow' : now));
+      setPicker(true);
     }, GEO_WAIT_MS);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -117,11 +123,13 @@ export default function ShopFinder({
         setWhere({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setArea(null);
         setGeo('on');
+        setPicker(false);
       },
       () => {
         if (askRef.current !== ask) return;
         if (waitRef.current) window.clearTimeout(waitRef.current);
         setGeo('denied');
+        setPicker(true);
       },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
     );
@@ -135,6 +143,13 @@ export default function ShopFinder({
     setWhere(picked.at);
     setArea(picked.label);
     setGeo('area');
+  }
+
+  function closePicker() {
+    askRef.current += 1;
+    if (waitRef.current) window.clearTimeout(waitRef.current);
+    setPicker(false);
+    setGeo((now) => (now === 'area' ? now : 'idle'));
   }
 
   const all = useMemo(
@@ -184,6 +199,9 @@ export default function ShopFinder({
   const activeLabel = active?.label.toLowerCase() ?? '';
   const shown = query.trim();
   const others = counts.semua ?? 0;
+  const lastOpen = rows.reduce((at, row, index) => (statusOf(row.shop, row.open) === 'tutup' ? at : index), -1);
+  const fill2 = (2 - ((lastOpen + 1) % 2)) % 2;
+  const fill3 = (3 - ((lastOpen + 1) % 3)) % 3;
 
   let empty: { title: string; text: string; button: string; reset: () => void };
   if (q && mode === 'semua') {
@@ -276,15 +294,20 @@ export default function ShopFinder({
                   ? `Diurutkan dari Jakarta ${area}. Ketuk untuk pakai lokasi`
                   : 'Urutkan dari lokasi saya'}
           </button>
-          {geo === 'slow' || geo === 'denied' || geo === 'area' ? (
+          {picker && (geo === 'slow' || geo === 'denied' || geo === 'area') ? (
             <div className="areas" data-state={geo}>
-              {geo !== 'area' ? (
+              <div className="areas-head">
                 <p className="areas-note" role="status">
-                  {geo === 'slow'
-                    ? 'Lokasi belum terbaca. Pilih area terdekat dulu:'
-                    : 'Lokasi tidak bisa dibaca. Pilih area terdekat:'}
+                  {geo === 'area'
+                    ? `Area dipilih: Jakarta ${area}`
+                    : geo === 'slow'
+                      ? 'Lokasi belum terbaca. Pilih area terdekat dulu:'
+                      : 'Lokasi tidak bisa dibaca. Pilih area terdekat:'}
                 </p>
-              ) : null}
+                <button type="button" className="areas-close" onClick={closePicker} aria-label="Tutup pilihan area">
+                  <span aria-hidden="true">×</span>
+                </button>
+              </div>
               <div className="areas-row" role="group" aria-label="Area Jakarta">
                 {AREAS.map((item) => (
                   <button
@@ -319,7 +342,6 @@ export default function ShopFinder({
                 >
                   <span className="tab-count">{count ?? '–'}</span>
                   <span className="tab-label">{item.label}</span>
-                  <span className="tab-hint">{none ? 'belum ada saat ini' : item.hint}</span>
                 </button>
               );
             })}
@@ -346,6 +368,17 @@ export default function ShopFinder({
                 <Fragment key={shop.id}>
                   {firstClosed ? <p className="wall-sep">Tutup sekarang</p> : null}
                   <BengkelCard shop={shop} index={index} distanceKm={km} open={open} nowMs={nowMs} />
+                  {index === lastOpen && (fill2 > 0 || fill3 > 0) ? (
+                    <div className="wall-end" data-fill2={fill2} data-fill3={fill3}>
+                      <Mark className="wall-end-mark" />
+                      <p>Belum ketemu yang pas?</p>
+                      <span>Bengkel lain di sekitar Jakarta ada di peta.</span>
+                      <a className="act act-ink" href={JAKARTA_MAPS} target="_blank" rel="noreferrer">
+                        <i aria-hidden="true">↗</i>
+                        <span>Buka peta bengkel</span>
+                      </a>
+                    </div>
+                  ) : null}
                 </Fragment>
               );
             })}
