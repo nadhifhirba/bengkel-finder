@@ -5,6 +5,11 @@ export function waHref(shop: Bengkel) {
   return `https://wa.me/${shop.contact_wa.replace(/\D/g, '')}`;
 }
 
+export function telHref(shop: Bengkel) {
+  if (!shop.contact_wa) return null;
+  return `tel:+${shop.contact_wa.replace(/\D/g, '')}`;
+}
+
 export function mapsHref(shop: Bengkel) {
   return `https://www.google.com/maps/search/${encodeURIComponent(`${shop.name} ${shop.address}`)}`;
 }

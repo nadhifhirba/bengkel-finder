@@ -29,12 +29,13 @@ function hoursLine(shop: Bengkel, open: boolean | null, nowMs: number | null) {
   return `${shop.opens}–${shop.closes}`;
 }
 
-type IconKind = 'chat' | 'route' | 'out';
+type IconKind = 'chat' | 'route' | 'out' | 'call';
 
 const PATHS: Record<IconKind, string> = {
   chat: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
   route: 'M6 20V4m0 0 12 5-12 5',
   out: 'M7 17 17 7M9 7h8v8',
+  call: 'M6 3h4l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z',
 };
 
 export function Icon({ kind }: { kind: IconKind }) {
@@ -76,8 +77,8 @@ export function Action({
     <a
       className={className}
       href={href}
-      target="_blank"
-      rel="noreferrer"
+      target={href.startsWith('http') ? '_blank' : undefined}
+      rel={href.startsWith('http') ? 'noreferrer' : undefined}
       aria-label={aria}
       data-live={live === undefined ? undefined : String(live)}
     >
@@ -121,7 +122,10 @@ export default function BengkelCard({
         {rest.length > 0 ? <span className="plate-rest">{` · ${rest.join(' · ')}`}</span> : null}
       </p>
       <p className="plate-hours">
-        <strong>{hoursLine(shop, open, nowMs)}</strong>
+        <strong>
+          {open === null ? null : <i className="open-mark" data-open={String(open)} aria-hidden="true" />}
+          {hoursLine(shop, open, nowMs)}
+        </strong>
         {dist ? <span className="plate-dist">{dist}</span> : null}
       </p>
       <p className="plate-addr">{shop.address}</p>

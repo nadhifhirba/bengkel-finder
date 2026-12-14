@@ -3,10 +3,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { Mark } from '@/components/logo';
-import BengkelCard, { Action, LABEL, statusOf, type Status } from '@/components/BengkelCard';
+import BengkelCard, { Action, Icon, LABEL, statusOf, type Status } from '@/components/BengkelCard';
 import type { Bengkel } from '@/lib/db';
 import { timingOf } from '@/lib/hours';
-import { contactHref, waHref } from '@/lib/links';
+import { contactHref, telHref, waHref } from '@/lib/links';
 
 type Mode = 'semua' | Status;
 type Where = { lat: number; lng: number };
@@ -263,13 +263,21 @@ export default function ShopFinder({
           <p className="lead">Bengkel siaga darurat dan jam bukanya, satu ketukan ke WhatsApp.</p>
           {emergency ? (
             <div className="sos-wrap">
-              <Action
-                className="act act-sos"
-                href={contactHref(emergency)}
-                kind={waHref(emergency) ? 'chat' : 'out'}
-                live={emergencyLive}
-                label={waHref(emergency) ? `Chat ${emergency.name}, siaga darurat` : `Cari ${emergency.name} di peta`}
-              />
+              <div className="sos-row">
+                <Action
+                  className="act act-sos"
+                  href={contactHref(emergency)}
+                  kind={waHref(emergency) ? 'chat' : 'out'}
+                  live={emergencyLive}
+                  label={waHref(emergency) ? `Chat ${emergency.name}, siaga darurat` : `Cari ${emergency.name} di peta`}
+                />
+                {telHref(emergency) ? (
+                  <a className="act-call" href={telHref(emergency) ?? undefined} aria-label={`Telepon ${emergency.name}`}>
+                    <Icon kind="call" />
+                    <span>Telepon</span>
+                  </a>
+                ) : null}
+              </div>
               <p className="sos-note" data-live={String(emergencyLive)}>
                 {emergencyLive
                   ? `${readyNow} bengkel siaga sedang buka${emergency.closes ? `, ${emergency.name} sampai ${emergency.closes}` : ''}`
