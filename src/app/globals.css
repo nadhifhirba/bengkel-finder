@@ -165,7 +165,7 @@ main {
   order: 1;
   align-self: stretch;
   margin-inline: calc(var(--pad) * -1);
-  height: clamp(132px, 30vw, 220px);
+  height: clamp(116px, 27vw, 200px);
   overflow: hidden;
   pointer-events: none;
   border-block: var(--rule) solid var(--ink);
@@ -184,9 +184,6 @@ main {
 }
 .hero-main .lead {
   order: 2;
-}
-.hero-main .act-sos {
-  order: 3;
 }
 
 /* action: icon square, label */
@@ -1032,17 +1029,17 @@ main {
     height: auto;
     object-fit: initial;
     -webkit-mask-image: linear-gradient(to right, transparent, #000 32%),
-      linear-gradient(to bottom, transparent, #000 34%, #000 70%, transparent 98%);
+      linear-gradient(to bottom, transparent, #000 34%, #000 62%, transparent 94%);
     -webkit-mask-composite: source-in;
     mask-image: linear-gradient(to right, transparent, #000 32%),
-      linear-gradient(to bottom, transparent, #000 34%, #000 70%, transparent 98%);
+      linear-gradient(to bottom, transparent, #000 34%, #000 62%, transparent 94%);
     mask-composite: intersect;
   }
   .hero-main .lead {
     max-width: 17ch;
     font-size: 2rem;
   }
-  .hero-main .act-sos {
+  .hero-main .sos-wrap {
     max-width: 440px;
   }
 }
