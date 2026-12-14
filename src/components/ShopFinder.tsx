@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { Mark } from '@/components/logo';
 import BengkelCard, { Action, LABEL, statusOf, type Status } from '@/components/BengkelCard';
 import type { Bengkel } from '@/lib/db';
 import { timingOf } from '@/lib/hours';
@@ -351,6 +352,7 @@ export default function ShopFinder({
           </div>
         ) : (
           <div className="empty">
+            <Mark className="empty-mark" />
             <p>{empty.title}</p>
             <span>{empty.text}</span>
             <button type="button" className="act act-ink" onClick={empty.reset}>

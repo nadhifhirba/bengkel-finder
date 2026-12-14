@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { Action } from '@/components/BengkelCard';
+import { Mark } from '@/components/logo';
 
 export default function NotFound() {
   return (
@@ -14,6 +15,7 @@ export default function NotFound() {
         </h1>
       </div>
       <div className="nf-side">
+        <Mark className="nf-mark" />
         <p className="nf-text">Tautan ini sudah dipindah atau dihapus. Daftar bengkel masih ada.</p>
         <div className="nf-actions">
           <Link href="/" className="act act-ink">

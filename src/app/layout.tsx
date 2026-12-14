@@ -8,6 +8,7 @@ import "@fontsource/work-sans/500.css";
 import "@fontsource/work-sans/600.css";
 import "@fontsource/work-sans/700.css";
 
+import { Mark, Wordmark } from "@/components/logo";
 import Today from "@/components/Today";
 import { usesSeedData } from "@/lib/db";
 import "./globals.css";
@@ -52,14 +53,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         </a>
         <header className="bar">
           <Link href="/" className="bar-name" aria-label="Bengkel Tangan, ke halaman utama">
-            <svg className="bar-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
-              <path d="M10 2v8M22 2v8" stroke="currentColor" strokeWidth="2.5" />
-              <rect x="3" y="10" width="26" height="14" fill="currentColor" />
-              <circle cx="16" cy="17" r="4" fill="#f2b400" />
-              <path d="M16 24v6" stroke="#f2b400" strokeWidth="2.5" />
-            </svg>
-            <span>Bengkel</span>
-            <span className="bar-plate">Tangan</span>
+            <Mark className="bar-mark" />
+            <Wordmark className="bar-word" />
           </Link>
           <Today />
         </header>

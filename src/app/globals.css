@@ -111,11 +111,14 @@ p {
   width: 30px;
   height: 30px;
 }
-.bar-plate {
-  background: var(--ink);
-  color: var(--white);
-  padding: 8px 12px;
+.bar-word {
+  display: block;
+  height: 1.66em;
+  width: auto;
 }
+.offline-brand { display: flex; align-items: center; gap: 8px; margin: 0 0 28px; font-size: 1.25rem; }
+.empty-mark { display: block; width: 40px; height: 40px; margin-bottom: 12px; }
+.nf-mark { width: 48px; height: 48px; margin-bottom: 16px; }
 .bar-date {
   display: flex;
   align-items: center;
@@ -961,6 +964,9 @@ body {
 .offline-retry:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 
 @media (max-width: 420px) {
+  .bar-word {
+    height: 1.42em;
+  }
   .bar-name {
     padding-inline: 14px 8px;
   }
