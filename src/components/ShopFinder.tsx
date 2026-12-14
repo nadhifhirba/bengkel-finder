@@ -195,6 +195,8 @@ export default function ShopFinder({
     shops.find((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) !== false) ??
     shops.find((shop) => shop.is_emergency_ready) ??
     shops[0];
+  const emergencyLive = emergency ? isOpen(emergency, nowMs) !== false : false;
+  const readyNow = shops.filter((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) !== false).length;
   const active = MODES.find((item) => item.id === mode);
   const activeLabel = active?.label.toLowerCase() ?? '';
   const shown = query.trim();
@@ -242,11 +244,10 @@ export default function ShopFinder({
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-main">
           <picture className="hero-art">
-            <source media="(max-width: 1023px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
             <img
               src="/hero-1600.webp"
               srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
-              sizes="(min-width: 1024px) 34vw, 1px"
+              sizes="(min-width: 1024px) 34vw, 100vw"
               width={1600}
               height={900}
               alt="Mesin motor di atas meja bengkel, dengan kunci pas, busi, dan kotak perkakas merah yang terbuka."
@@ -261,12 +262,20 @@ export default function ShopFinder({
           </h1>
           <p className="lead">Bengkel siaga darurat dan jam bukanya, satu ketukan ke WhatsApp.</p>
           {emergency ? (
-            <Action
-              className="act act-sos"
-              href={contactHref(emergency)}
-              kind={waHref(emergency) ? 'chat' : 'out'}
-              label={waHref(emergency) ? `Chat ${emergency.name}, siaga darurat` : `Cari ${emergency.name} di peta`}
-            />
+            <div className="sos-wrap">
+              <Action
+                className="act act-sos"
+                href={contactHref(emergency)}
+                kind={waHref(emergency) ? 'chat' : 'out'}
+                live={emergencyLive}
+                label={waHref(emergency) ? `Chat ${emergency.name}, siaga darurat` : `Cari ${emergency.name} di peta`}
+              />
+              <p className="sos-note" data-live={String(emergencyLive)}>
+                {emergencyLive
+                  ? `${readyNow} bengkel siaga sedang buka${emergency.closes ? `, ${emergency.name} sampai ${emergency.closes}` : ''}`
+                  : 'Di luar jam buka, chat tetap terkirim dan dibalas saat buka.'}
+              </p>
+            </div>
           ) : null}
         </div>
 
@@ -329,7 +338,7 @@ export default function ShopFinder({
           <div className="tabs" role="group" aria-labelledby="tabs-cap">
             {MODES.map((item) => {
               const count = counts[item.id];
-              const none = item.id !== 'semua' && count === 0 && mode !== item.id;
+              if (item.id !== 'semua' && count === 0 && mode !== item.id) return null;
               return (
                 <button
                   key={item.id}
@@ -337,7 +346,6 @@ export default function ShopFinder({
                   className="tab"
                   data-status={item.id}
                   aria-pressed={mode === item.id}
-                  disabled={none}
                   onClick={() => setMode(item.id)}
                 >
                   <span className="tab-count">{count ?? '–'}</span>
@@ -352,7 +360,15 @@ export default function ShopFinder({
 
       <section id="daftar" className="listing" aria-label="Daftar bengkel">
         <div className="list-head">
-          <h2>{mode === 'semua' ? 'Bengkel motor di Jakarta, siaga darurat paling atas' : `Bengkel ${activeLabel}`}</h2>
+          <h2>
+            {q
+              ? mode === 'semua'
+                ? `Hasil untuk “${shown}”`
+                : `Bengkel ${activeLabel} untuk “${shown}”`
+              : mode === 'semua'
+                ? 'Bengkel motor di Jakarta, siaga darurat paling atas'
+                : `Bengkel ${activeLabel}`}
+          </h2>
           <span className="section-count" role="status">
             {rows.length}&nbsp;bengkel
           </span>

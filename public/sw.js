@@ -1,5 +1,5 @@
 // Bump VERSION whenever icons or the offline page change; they are cached until it moves.
-const VERSION = 'bengkel-finder-v5';
+const VERSION = 'bengkel-finder-v6';
 const SHELL = ['/', '/offline'];
 
 self.addEventListener('install', (event) => {

@@ -61,6 +61,7 @@ export function Action({
   aria,
   kind,
   className = 'act',
+  live,
   children,
 }: {
   href: string;
@@ -68,10 +69,18 @@ export function Action({
   aria?: string;
   kind: IconKind;
   className?: string;
+  live?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <a className={className} href={href} target="_blank" rel="noreferrer" aria-label={aria}>
+    <a
+      className={className}
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={aria}
+      data-live={live === undefined ? undefined : String(live)}
+    >
       <i aria-hidden="true">
         <Icon kind={kind} />
       </i>
