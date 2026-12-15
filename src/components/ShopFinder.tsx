@@ -245,11 +245,11 @@ export default function ShopFinder({
         <div className="hero-main">
           <picture className="hero-art">
             <img
-              src="/hero-1600.webp"
-              srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
-              sizes="(min-width: 1024px) 34vw, 100vw"
-              width={1600}
-              height={900}
+              src="/workbench-1050.webp"
+              srcSet="/workbench-525.webp 525w, /workbench-1050.webp 1050w"
+              sizes="(min-width: 1024px) 40vw, 62vw"
+              width={1050}
+              height={780}
               alt="Mesin motor di atas meja bengkel, dengan kunci pas, busi, dan kotak perkakas merah yang terbuka."
               loading="eager"
               fetchPriority="high"

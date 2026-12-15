@@ -9,14 +9,14 @@ function a11y(title?: string) {
   return title ? { role: 'img' as const, 'aria-label': title } : { 'aria-hidden': true as const };
 }
 
+const PIN = 'M32 58L22.97 40.4A17 17 0 1 1 41.03 40.4ZM40.5 26 36.25 33.36H27.75L23.5 26 27.75 18.64H36.25Z';
+
 export function Mark({ className, title }: Props) {
   return (
-    <svg className={className} viewBox="0 0 32 32" focusable="false" {...a11y(title)}>
-      <rect width="32" height="32" fill="#fffffa" />
-      <path d="M10 2v8M22 2v8" stroke="#0d0d0d" strokeWidth="2.5" />
-      <rect x="3" y="10" width="26" height="14" fill="#0d0d0d" />
-      <circle cx="16" cy="17" r="4" fill="#f2b400" />
-      <path d="M16 24v6" stroke="#f2b400" strokeWidth="2.5" />
+    <svg className={className} viewBox="0 0 64 64" focusable="false" {...a11y(title)}>
+      <rect width="64" height="64" fill="#0d0d0d" />
+      <path fill="#f2b400" fillRule="evenodd" d={PIN} />
+      <circle cx="32" cy="26" r="3.6" fill="#f2b400" />
     </svg>
   );
 }

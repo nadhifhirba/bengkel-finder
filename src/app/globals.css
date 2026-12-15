@@ -6,6 +6,7 @@
   --ink-soft: #33332f;
   --tomato: #c9211a;
   --lamp: #f2b400;
+  --open: #1d4fb8;
   --grey: #dcdcd5;
   --grey-ink: #3f3f3a;
   --white: #fffffa;
@@ -97,7 +98,7 @@ p {
 .bar-name {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 64px;
   padding-inline: var(--pad);
   font-family: var(--font-display);
@@ -108,8 +109,10 @@ p {
 }
 .bar-mark {
   flex: none;
-  width: 30px;
-  height: 30px;
+  display: block;
+  height: 1.66em;
+  width: auto;
+  aspect-ratio: 1;
 }
 .bar-word {
   display: block;
@@ -165,19 +168,15 @@ main {
   order: 1;
   align-self: stretch;
   margin-inline: calc(var(--pad) * -1);
-  height: clamp(116px, 27vw, 200px);
-  overflow: hidden;
+  padding-inline: var(--pad);
   pointer-events: none;
-  border-block: var(--rule) solid var(--ink);
-  background: var(--white);
+  border-bottom: var(--rule) solid var(--ink);
 }
 .hero-art img {
   display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 62% 58%;
-  mix-blend-mode: multiply;
+  width: min(62%, 420px);
+  height: auto;
+  margin-left: auto;
 }
 .hero-main .mega {
   order: 0;
@@ -520,6 +519,9 @@ main {
   color: var(--fg);
   border-bottom: var(--rule) solid var(--ink);
   border-right: var(--rule) solid var(--ink);
+}
+.plate[data-status="buka"] {
+  --chip: var(--open);
 }
 .plate[data-status="darurat"] {
   --bg: var(--tomato);
@@ -1016,24 +1018,16 @@ main {
   }
   .hero-art {
     position: absolute;
-    right: 0;
+    right: var(--pad);
     bottom: 0;
-    width: 58%;
-    height: auto;
+    width: 40%;
     margin: 0;
-    overflow: visible;
+    padding: 0;
     border: 0;
-    background: none;
   }
   .hero-art img {
-    height: auto;
-    object-fit: initial;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 32%),
-      linear-gradient(to bottom, transparent, #000 34%, #000 62%, transparent 94%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to right, transparent, #000 32%),
-      linear-gradient(to bottom, transparent, #000 34%, #000 62%, transparent 94%);
-    mask-composite: intersect;
+    width: 100%;
+    margin: 0;
   }
   .hero-main .lead {
     max-width: 17ch;
@@ -1059,11 +1053,9 @@ main {
   }
   @keyframes roll-in {
     0% {
-      opacity: 0;
       transform: translateX(40px);
     }
     100% {
-      opacity: 1;
       transform: none;
     }
   }
@@ -1145,7 +1137,8 @@ body {
 .offline-retry:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 
 @media (max-width: 420px) {
-  .bar-word {
+  .bar-word,
+  .bar-mark {
     height: 1.42em;
   }
   .bar-name {
@@ -1208,7 +1201,7 @@ body {
   box-shadow: 0 0 0 2px currentColor;
 }
 .open-mark[data-open="true"] {
-  background: var(--lamp);
+  background: var(--open);
 }
 .open-mark[data-open="false"] {
   background: transparent;
@@ -1225,5 +1218,12 @@ body {
   box-shadow: 0 0 0 2px currentColor;
 }
 .tab[data-status="buka"] .tab-label::before {
-  background: var(--lamp);
+  background: var(--open);
+}
+.tab[aria-pressed="true"][data-status="buka"] {
+  background: var(--open);
+}
+.tab[aria-pressed="true"][data-status="buka"] .tab-label::before {
+  background: var(--white);
+  box-shadow: 0 0 0 2px var(--white);
 }
