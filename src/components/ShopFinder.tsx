@@ -66,6 +66,15 @@ function queryProblem(raw: string) {
   return null;
 }
 
+function shortName(shop: Bengkel) {
+  const words = shop.name.split(' ');
+  const last = words[words.length - 1];
+  if (words.length > 2 && shop.address.toLowerCase().includes(last.toLowerCase())) {
+    return words.slice(0, -1).join(' ');
+  }
+  return shop.name;
+}
+
 function searchable(shop: Bengkel) {
   return [shop.name, shop.address, ...shop.specialization].join(' ').toLowerCase();
 }
@@ -269,8 +278,17 @@ export default function ShopFinder({
                   href={contactHref(emergency)}
                   kind={waHref(emergency) ? 'chat' : 'out'}
                   live={emergencyLive}
-                  label={waHref(emergency) ? `Chat ${emergency.name}, siaga darurat` : `Cari ${emergency.name} di peta`}
-                />
+                  label={waHref(emergency) ? `Chat ${shortName(emergency)}` : `Cari ${shortName(emergency)} di peta`}
+                  aria={
+                    waHref(emergency)
+                      ? `Chat ${emergency.name}, bengkel siaga darurat`
+                      : `Cari ${emergency.name}, bengkel siaga darurat, di peta`
+                  }
+                >
+                  <b className="sos-badge" aria-hidden="true">
+                    Siaga darurat
+                  </b>
+                </Action>
                 {telHref(emergency) ? (
                   <a className="act-call" href={telHref(emergency) ?? undefined} aria-label={`Telepon ${emergency.name}`}>
                     <Icon kind="call" />
@@ -346,7 +364,8 @@ export default function ShopFinder({
           <div className="tabs" role="group" aria-labelledby="tabs-cap">
             {MODES.map((item) => {
               const count = counts[item.id];
-              if (item.id !== 'semua' && count === 0 && mode !== item.id) return null;
+              const zero = item.id !== 'semua' && count === 0 && mode !== item.id;
+              if (zero && !q) return null;
               return (
                 <button
                   key={item.id}
@@ -354,6 +373,7 @@ export default function ShopFinder({
                   className="tab"
                   data-status={item.id}
                   aria-pressed={mode === item.id}
+                  disabled={zero}
                   onClick={() => setMode(item.id)}
                 >
                   <span className="tab-count">{count ?? '–'}</span>

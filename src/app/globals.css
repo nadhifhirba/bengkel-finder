@@ -6,7 +6,8 @@
   --ink-soft: #33332f;
   --tomato: #c9211a;
   --lamp: #f2b400;
-  --open: #1d4fb8;
+  --cobalt: #1f3fbf;
+  --open: var(--cobalt);
   --grey: #dcdcd5;
   --grey-ink: #3f3f3a;
   --white: #fffffa;
@@ -125,7 +126,7 @@ p {
   display: flex;
   align-items: center;
   padding-inline: var(--pad);
-  background: var(--ink);
+  background: var(--cobalt);
   color: var(--white);
   font-size: var(--step-0);
   font-weight: 600;
@@ -165,12 +166,12 @@ main {
 
 .hero-art {
   display: block;
-  order: 1;
+  order: 4;
   align-self: stretch;
   margin-inline: calc(var(--pad) * -1);
+  margin-bottom: -32px;
   padding-inline: var(--pad);
   pointer-events: none;
-  border-bottom: var(--rule) solid var(--ink);
 }
 .hero-art img {
   display: block;
@@ -262,8 +263,27 @@ main {
   background: var(--white);
   color: var(--tomato);
 }
+.act-sos {
+  position: relative;
+}
 .act-sos i {
   position: relative;
+}
+.sos-badge {
+  position: absolute;
+  top: -14px;
+  left: 84px;
+  padding: 3px 8px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--lamp);
+  border: 2px solid var(--ink);
 }
 .act-sos[data-live="true"] i::after {
   content: "";
@@ -278,6 +298,7 @@ main {
 }
 .sos-wrap {
   order: 3;
+  margin-top: 10px;
   display: grid;
   gap: 8px;
   width: 100%;
@@ -369,13 +390,13 @@ main {
   font-size: var(--step-1);
   text-align: left;
   color: var(--white);
-  background: var(--ink);
+  background: var(--cobalt);
   border: var(--rule) solid var(--ink);
   cursor: pointer;
 }
 .locate:hover:not(:disabled) {
   background: var(--white);
-  color: var(--ink);
+  color: var(--cobalt);
 }
 .locate:disabled {
   background: var(--grey);
@@ -642,6 +663,9 @@ main {
 .route:hover {
   text-decoration-thickness: 4px;
 }
+.plate[data-status="buka"] .route {
+  color: var(--cobalt);
+}
 
 .areas {
   display: grid;
@@ -703,7 +727,7 @@ main {
   background: var(--wall);
 }
 .area[aria-pressed="true"] {
-  background: var(--ink);
+  background: var(--cobalt);
   color: var(--white);
 }
 
@@ -747,7 +771,7 @@ main {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 2px solid var(--ink);
+  border-top: 3px solid var(--cobalt);
 }
 .weather-days li {
   display: grid;
@@ -759,6 +783,7 @@ main {
   font-weight: 700;
 }
 .weather-temp {
+  color: var(--cobalt);
   font-size: var(--step-3);
   font-weight: 800;
   line-height: 1.1;
@@ -877,6 +902,10 @@ main {
   }
   .hero-art {
     flex: 0 0 calc(100% + 2 * var(--pad));
+    margin-bottom: -20px;
+  }
+  .sos-badge {
+    left: 68px;
   }
   .act-sos {
     min-height: 56px;
@@ -1008,26 +1037,8 @@ main {
   .wall-end[data-fill3="2"] {
     grid-column: span 2;
   }
-  .hero-main {
-    position: relative;
-    min-height: 640px;
-    padding-bottom: 64px;
-  }
-  .hero-main > :not(.hero-art) {
-    position: relative;
-  }
-  .hero-art {
-    position: absolute;
-    right: var(--pad);
-    bottom: 0;
-    width: 40%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .hero-art img {
-    width: 100%;
-    margin: 0;
+  .hero-main .mega {
+    font-size: min(var(--step-mega), 11vw);
   }
   .hero-main .lead {
     max-width: 17ch;
@@ -1035,6 +1046,45 @@ main {
   }
   .hero-main .sos-wrap {
     max-width: 440px;
+  }
+  .hero-art {
+    margin-bottom: -56px;
+  }
+}
+@media (min-width: 1200px) {
+  .hero-main {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(24px, 3vw, 48px);
+    row-gap: 20px;
+    align-items: start;
+    min-height: 640px;
+    padding-bottom: 0;
+  }
+  .hero-main .mega {
+    grid-column: 1 / -1;
+  }
+  .hero-main .lead {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .hero-main .sos-wrap {
+    grid-column: 1;
+    grid-row: 3;
+    padding-bottom: 56px;
+  }
+  .hero-art {
+    grid-column: 2;
+    grid-row: 2 / 4;
+    align-self: end;
+    margin: 0;
+    padding: 0;
+  }
+  .hero-art img {
+    width: 100%;
+    max-width: 460px;
+    margin: 0 0 0 auto;
   }
 }
 
@@ -1135,6 +1185,12 @@ body {
 }
 .offline-retry:active { opacity: 0.7; }
 .offline-retry:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+@media (max-width: 559px) {
+  .bar-date {
+    display: none;
+  }
+}
 
 @media (max-width: 420px) {
   .bar-word,
