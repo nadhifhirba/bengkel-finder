@@ -24,6 +24,8 @@ const GEO_WAIT_MS = 6000;
 
 const MAX_QUERY = 60;
 
+const NBSP = String.fromCharCode(160);
+
 const MODES: { id: Mode; label: string }[] = [
   { id: 'semua', label: 'Semua' },
   { id: 'darurat', label: LABEL.darurat },
@@ -210,6 +212,7 @@ export default function ShopFinder({
   const activeLabel = active?.label.toLowerCase() ?? '';
   const shown = query.trim();
   const others = counts.semua ?? 0;
+  const openRows = nowMs === null ? null : rows.filter((row) => row.open === true).length;
   const lastOpen = rows.reduce((at, row, index) => (statusOf(row.shop, row.open) === 'tutup' ? at : index), -1);
   const fill2 = (2 - ((lastOpen + 1) % 2)) % 2;
   const fill3 = (3 - ((lastOpen + 1) % 3)) % 3;
@@ -358,14 +361,18 @@ export default function ShopFinder({
               </div>
             </div>
           ) : null}
-          <p className="tabs-cap" id="tabs-cap">
-            Saring daftar
-          </p>
+          <div className="tabs-top">
+            <p className="tabs-cap" id="tabs-cap">
+              Saring daftar
+            </p>
+            <span className="finder-found" role="status">
+              {q ? `${found.length}${NBSP}bengkel ditemukan` : ''}
+            </span>
+          </div>
           <div className="tabs" role="group" aria-labelledby="tabs-cap">
             {MODES.map((item) => {
               const count = counts[item.id];
               const zero = item.id !== 'semua' && count === 0 && mode !== item.id;
-              if (zero && !q) return null;
               return (
                 <button
                   key={item.id}
@@ -400,6 +407,12 @@ export default function ShopFinder({
           <span className="section-count" role="status">
             {rows.length}&nbsp;bengkel
           </span>
+          {openRows !== null && rows.length > 0 ? (
+            <span className="list-open">
+              <i className="open-mark" data-open="true" aria-hidden="true" />
+              {openRows}&nbsp;bengkel buka sekarang
+            </span>
+          ) : null}
         </div>
 
         {rows.length > 0 ? (

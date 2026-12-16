@@ -1283,3 +1283,43 @@ body {
   background: var(--white);
   box-shadow: 0 0 0 2px var(--white);
 }
+
+.tabs-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.finder-found {
+  font-weight: 800;
+  font-size: var(--step-0);
+  color: var(--cobalt);
+}
+.finder-found:empty {
+  display: none;
+}
+.plate[data-status="buka"] .plate-hours strong {
+  color: var(--cobalt);
+}
+.list-open {
+  display: none;
+}
+@media (max-width: 639px) {
+  .tabs {
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .tabs-top {
+    display: contents;
+  }
+  .list-open {
+    display: block;
+    flex-basis: 100%;
+    font-weight: 700;
+    font-size: var(--step-0);
+    color: var(--cobalt);
+  }
+}

@@ -115,7 +115,7 @@ export default function BengkelCard({
     <article className="plate" data-status={status} style={{ '--i': Math.min(index, 11) } as CSSProperties}>
       <div className="plate-head">
         <h3 className="plate-name">{shop.name}</h3>
-        <p className="plate-state">{stateText}</p>
+        {status === 'buka' && open === true ? null : <p className="plate-state">{stateText}</p>}
       </div>
       <p className="plate-main">
         {main ?? 'Servis umum'}
