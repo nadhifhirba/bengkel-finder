@@ -19,9 +19,16 @@ export const LABEL: Record<Status, string> = {
   tutup: 'Sudah tutup',
 };
 
-function hoursLine(shop: Bengkel, open: boolean | null, nowMs: number | null) {
+function nextOpen(shop: Bengkel, nowMs: number | null) {
+  if (!shop.opens) return null;
+  const today = nowMs !== null && timingOf(shop, nowMs).opensToday;
+  return `buka ${today ? 'hari ini' : 'besok'}${NBSP}${shop.opens}`;
+}
+
+function hoursLine(shop: Bengkel, open: boolean | null, nowMs: number | null, status: Status) {
   if (!shop.opens || !shop.closes) return 'Jam buka belum diketahui';
   if (open === true) return `Buka sampai${NBSP}${shop.closes}`;
+  if (status === 'tutup') return `Jam buka ${shop.opens}–${shop.closes}`;
   if (open === false) {
     const today = nowMs !== null && timingOf(shop, nowMs).opensToday;
     return today ? `Buka lagi hari ini${NBSP}${shop.opens}` : `Buka lagi besok${NBSP}${shop.opens}`;
@@ -108,7 +115,13 @@ export default function BengkelCard({
   const maps = mapsHref(shop);
   const [main, ...rest] = shop.specialization;
   const status = statusOf(shop, open);
-  const stateText = shop.is_emergency_ready && open === false ? 'Siaga, di luar jam buka' : LABEL[status];
+  const next = status === 'tutup' ? nextOpen(shop, nowMs) : null;
+  const stateText =
+    shop.is_emergency_ready && open === false
+      ? 'Siaga, di luar jam buka'
+      : next
+        ? `B${next.slice(1)}`
+        : LABEL[status];
   const dist = distanceKm !== null ? `${distanceKm.toFixed(1).replace('.', ',')}${NBSP}km` : null;
 
   return (
@@ -124,7 +137,7 @@ export default function BengkelCard({
       <p className="plate-hours">
         <strong>
           {open === null ? null : <i className="open-mark" data-open={String(open)} aria-hidden="true" />}
-          {hoursLine(shop, open, nowMs)}
+          {hoursLine(shop, open, nowMs, status)}
         </strong>
         {dist ? <span className="plate-dist">{dist}</span> : null}
       </p>
@@ -135,8 +148,8 @@ export default function BengkelCard({
             className="act act-ink"
             href={chat}
             kind="chat"
-            label="Chat WhatsApp"
-            aria={`Chat WhatsApp ${shop.name}`}
+            label={next ? `Chat, ${next}` : 'Chat WhatsApp'}
+            aria={next ? `Chat WhatsApp ${shop.name}, ${next}` : `Chat WhatsApp ${shop.name}`}
           />
         ) : (
           <Action

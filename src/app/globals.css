@@ -650,6 +650,8 @@ main {
   gap: 8px;
   align-self: flex-start;
   min-height: 44px;
+  margin-inline-end: 4px;
+  padding-inline: 4px;
   font-weight: 700;
   font-size: var(--step-0);
   text-decoration: underline;
