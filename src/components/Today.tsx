@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { useClosingNews } from '@/lib/closing';
 import { wibDate } from '@/lib/hours';
 
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -10,6 +11,7 @@ const NBSP = String.fromCharCode(160);
 
 export default function Today() {
   const [text, setText] = useState('');
+  const news = useClosingNews();
 
   useEffect(() => {
     const tick = () => {
@@ -23,7 +25,8 @@ export default function Today() {
 
   return (
     <p className="bar-date" suppressHydrationWarning>
-      {text || NBSP}
+      <span>{text || NBSP}</span>
+      {news ? <span className="bar-news">{news}</span> : null}
     </p>
   );
 }

@@ -5,7 +5,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { Mark } from '@/components/logo';
 import BengkelCard, { Action, Icon, LABEL, statusOf, type Status } from '@/components/BengkelCard';
 import type { Bengkel } from '@/lib/db';
-import { timingOf } from '@/lib/hours';
+import { setClosingNews } from '@/lib/closing';
+import { clockText, timingOf } from '@/lib/hours';
 import { contactHref, telHref, waHref } from '@/lib/links';
 
 type Mode = 'semua' | Status;
@@ -208,6 +209,17 @@ export default function ShopFinder({
     shops[0];
   const emergencyLive = emergency ? isOpen(emergency, nowMs) !== false : false;
   const readyNow = shops.filter((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) !== false).length;
+  useEffect(() => {
+    if (nowMs === null) return;
+    const timings = shops.map((shop) => timingOf(shop, nowMs));
+    const closing = timings.map((t) => (t.open ? t.closeInSec : null)).filter((sec): sec is number => sec !== null);
+    const opening = timings.map((t) => (t.open === false ? t.opensInSec : null)).filter((sec): sec is number => sec !== null);
+    if (closing.length > 0) setClosingNews(`terakhir tutup ${clockText(nowMs + Math.max(...closing) * 1000)}`);
+    else if (opening.length > 0) setClosingNews(`buka lagi ${clockText(nowMs + Math.min(...opening) * 1000)}`);
+    else setClosingNews('');
+    return () => setClosingNews('');
+  }, [shops, nowMs]);
+
   const active = MODES.find((item) => item.id === mode);
   const activeLabel = active?.label.toLowerCase() ?? '';
   const shown = query.trim();
@@ -301,7 +313,7 @@ export default function ShopFinder({
               </div>
               <p className="sos-note" data-live={String(emergencyLive)}>
                 {emergencyLive
-                  ? `${readyNow} bengkel siaga sedang buka${emergency.closes ? `, ${emergency.name} sampai ${emergency.closes}` : ''}`
+                  ? `${readyNow} bengkel siaga sedang buka${emergency.closes ? `, ${shortName(emergency)} sampai${NBSP}${emergency.closes}` : ''}`
                   : 'Di luar jam buka, chat tetap terkirim dan dibalas saat buka.'}
               </p>
             </div>
@@ -372,6 +384,7 @@ export default function ShopFinder({
           <div className="tabs" role="group" aria-labelledby="tabs-cap">
             {MODES.map((item) => {
               const count = counts[item.id];
+              const same = item.id === 'buka' && count !== null && count === counts.semua && count > 0 && mode !== item.id;
               const zero = item.id !== 'semua' && count === 0 && mode !== item.id;
               return (
                 <button
@@ -380,11 +393,11 @@ export default function ShopFinder({
                   className="tab"
                   data-status={item.id}
                   aria-pressed={mode === item.id}
-                  disabled={zero}
+                  disabled={zero || same}
                   onClick={() => setMode(item.id)}
                 >
                   <span className="tab-count">{count ?? '–'}</span>
-                  <span className="tab-label">{item.label}</span>
+                  <span className="tab-label">{same ? 'Semua buka' : item.label}</span>
                 </button>
               );
             })}

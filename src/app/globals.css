@@ -1328,3 +1328,19 @@ body {
 .plate[data-status="darurat"] .open-mark[data-open="true"] {
   background: var(--lamp);
 }
+
+.bar-date {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.2;
+}
+.bar-news {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.weather-link {
+  text-decoration-line: underline;
+}
