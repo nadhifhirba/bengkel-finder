@@ -296,8 +296,8 @@ export default function ShopFinder({
                   label={waHref(emergency) ? `Chat ${shortName(emergency)}` : `Cari ${shortName(emergency)} di peta`}
                   aria={
                     waHref(emergency)
-                      ? `Chat ${emergency.name}, bengkel siaga darurat`
-                      : `Cari ${emergency.name}, bengkel siaga darurat, di peta`
+                      ? `Chat ${shortName(emergency)}, bengkel siaga darurat`
+                      : `Cari ${shortName(emergency)} di peta, bengkel siaga darurat`
                   }
                 >
                   <b className="sos-badge" aria-hidden="true">

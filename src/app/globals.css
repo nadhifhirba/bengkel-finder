@@ -285,17 +285,6 @@ main {
   background: var(--lamp);
   border: 2px solid var(--ink);
 }
-.act-sos[data-live="true"] i::after {
-  content: "";
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--lamp);
-  box-shadow: 0 0 0 2px var(--ink);
-}
 .sos-wrap {
   order: 3;
   margin-top: 10px;
@@ -461,6 +450,10 @@ main {
   background: var(--grey);
   color: var(--grey-ink);
   cursor: not-allowed;
+}
+.tab:disabled .tab-count {
+  font-size: var(--step-1);
+  letter-spacing: 0;
 }
 .tab[aria-pressed="true"] {
   background: var(--ink);
@@ -973,6 +966,9 @@ main {
   .tab-label {
     font-size: var(--step-0);
   }
+  .tab:disabled .tab-count {
+    font-size: var(--step-0);
+  }
 }
 
 @media (min-width: 640px) {
@@ -1111,7 +1107,6 @@ main {
       transform: none;
     }
   }
-  .act-sos[data-live="true"] i::after,
   .sos-note[data-live="true"]::before {
     animation: lamp 1.8s ease-out infinite;
   }
