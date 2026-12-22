@@ -148,7 +148,7 @@ export default function BengkelCard({
             className="act act-ink"
             href={chat}
             kind="chat"
-            label={next ? `Chat, ${next}` : 'Chat WhatsApp'}
+            label={next ? `Chat, ${next}` : `Chat${NBSP}WhatsApp`}
             aria={next ? `Chat WhatsApp ${shop.name}, ${next}` : `Chat WhatsApp ${shop.name}`}
           />
         ) : (

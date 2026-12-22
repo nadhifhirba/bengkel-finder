@@ -69,6 +69,10 @@ function queryProblem(raw: string) {
   return null;
 }
 
+function barName(shop: Bengkel) {
+  return shortName(shop).replace(/\s(Racing|Trail)$/, '');
+}
+
 function shortName(shop: Bengkel) {
   const words = shop.name.split(' ');
   const last = words[words.length - 1];
@@ -195,13 +199,18 @@ export default function ShopFinder({
 
   const rows = useMemo(() => {
     const list = found.filter(({ shop, open }) => matches(mode, shop, open));
+    const closeIn = (shop: Bengkel) => (nowMs === null ? null : timingOf(shop, nowMs).closeInSec);
     list.sort((a, b) => {
       const byRank = rank(a.shop, a.open) - rank(b.shop, b.open);
       if (byRank !== 0) return byRank;
+      if (statusOf(a.shop, a.open) === 'buka') {
+        const byClose = (closeIn(b.shop) ?? -1) - (closeIn(a.shop) ?? -1);
+        if (byClose !== 0) return byClose;
+      }
       return where ? (a.km ?? Infinity) - (b.km ?? Infinity) : 0;
     });
     return list;
-  }, [found, mode, where]);
+  }, [found, mode, where, nowMs]);
 
   const emergency =
     shops.find((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) !== false) ??
@@ -212,9 +221,12 @@ export default function ShopFinder({
   useEffect(() => {
     if (nowMs === null) return;
     const timings = shops.map((shop) => timingOf(shop, nowMs));
-    const closing = timings.map((t) => (t.open ? t.closeInSec : null)).filter((sec): sec is number => sec !== null);
     const opening = timings.map((t) => (t.open === false ? t.opensInSec : null)).filter((sec): sec is number => sec !== null);
-    if (closing.length > 0) setClosingNews(`terakhir tutup ${clockText(nowMs + Math.max(...closing) * 1000)}`);
+    const latest = shops.reduce<{ shop: Bengkel; sec: number } | null>((best, shop, index) => {
+      const sec = timings[index].open ? timings[index].closeInSec : null;
+      return sec !== null && (best === null || sec > best.sec) ? { shop, sec } : best;
+    }, null);
+    if (latest) setClosingNews(`terakhir tutup ${barName(latest.shop)},${NBSP}${clockText(nowMs + latest.sec * 1000)}`);
     else if (opening.length > 0) setClosingNews(`buka lagi ${clockText(nowMs + Math.min(...opening) * 1000)}`);
     else setClosingNews('');
     return () => setClosingNews('');

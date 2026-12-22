@@ -893,7 +893,13 @@ main {
     line-height: 1;
   }
   .hero-main .lead {
-    display: none;
+    flex: 0 0 100%;
+    max-width: 30ch;
+    margin-top: -4px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
   }
   .hero-art {
     flex: 0 0 calc(100% + 2 * var(--pad));
