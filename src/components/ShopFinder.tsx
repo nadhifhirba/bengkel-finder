@@ -203,7 +203,7 @@ export default function ShopFinder({
     list.sort((a, b) => {
       const byRank = rank(a.shop, a.open) - rank(b.shop, b.open);
       if (byRank !== 0) return byRank;
-      if (statusOf(a.shop, a.open) === 'buka') {
+      if (statusOf(a.shop, a.open) !== 'tutup') {
         const byClose = (closeIn(b.shop) ?? -1) - (closeIn(a.shop) ?? -1);
         if (byClose !== 0) return byClose;
       }
@@ -212,7 +212,18 @@ export default function ShopFinder({
     return list;
   }, [found, mode, where, nowMs]);
 
+  const latestSiaga =
+    nowMs === null
+      ? null
+      : shops
+          .filter((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) === true)
+          .reduce<Bengkel | null>(
+            (best, shop) =>
+              best === null || (timingOf(shop, nowMs).closeInSec ?? 0) > (timingOf(best, nowMs).closeInSec ?? 0) ? shop : best,
+            null,
+          );
   const emergency =
+    latestSiaga ??
     shops.find((shop) => shop.is_emergency_ready && isOpen(shop, nowMs) !== false) ??
     shops.find((shop) => shop.is_emergency_ready) ??
     shops[0];
@@ -325,7 +336,13 @@ export default function ShopFinder({
               </div>
               <p className="sos-note" data-live={String(emergencyLive)}>
                 {emergencyLive
-                  ? `${readyNow} bengkel siaga sedang buka${emergency.closes ? `, ${shortName(emergency)} sampai${NBSP}${emergency.closes}` : ''}`
+                  ? `${readyNow} bengkel siaga sedang buka${
+                      emergency.closes
+                        ? emergency === latestSiaga && readyNow > 1
+                          ? `. ${shortName(emergency)} buka paling lama, sampai${NBSP}${emergency.closes}`
+                          : `, ${shortName(emergency)} sampai${NBSP}${emergency.closes}`
+                        : ''
+                    }`
                   : 'Di luar jam buka, chat tetap terkirim dan dibalas saat buka.'}
               </p>
             </div>

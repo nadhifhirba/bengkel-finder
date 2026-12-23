@@ -1,4 +1,5 @@
 export type BmkgForecast = {
+  date?: string;
   label: string;
   icon: string;
   temperature: string;
@@ -48,22 +49,46 @@ function stripHtml(input: string) {
   return input.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function buildForecasts(text: string): BmkgForecast[] {
-  const chunk = text.split('Tomorrow').at(1) ?? text;
-  const regex = /(\d{1,2}\s+[A-Z][a-z]{2})\s+([A-Za-z- ]+?)\s+(\d{2})°\s+(\d{2})\s*%/g;
+const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const MONTH_KEYS_ID = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'];
+
+function todayJakarta(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+function isoFromDayMonth(day: number, monthText: string, today: string) {
+  const key = monthText.slice(0, 3).toLowerCase();
+  let month = MONTH_KEYS.indexOf(key);
+  if (month < 0) month = MONTH_KEYS_ID.indexOf(key);
+  if (month < 0 || !day) return null;
+  const year = Number(today.slice(0, 4));
+  const thisMonth = Number(today.slice(5, 7)) - 1;
+  const shift = month - thisMonth > 6 ? -1 : thisMonth - month > 6 ? 1 : 0;
+  return `${year + shift}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function fromToday(forecasts: BmkgForecast[], today: string) {
+  return forecasts.filter((entry) => !entry.date || entry.date >= today);
+}
+
+function buildForecasts(text: string, today: string): BmkgForecast[] {
+  const regex = /(\d{1,2})\s+([A-Z][a-z]{2})\s+([A-Za-z- ]+?)\s+(\d{2})°\s+(\d{2})\s*%/g;
   const forecasts: BmkgForecast[] = [];
   let match: RegExpExecArray | null;
 
-  while ((match = regex.exec(chunk)) && forecasts.length < 4) {
+  while ((match = regex.exec(text)) && forecasts.length < 8) {
+    const date = isoFromDayMonth(Number(match[1]), match[2], today);
+    if (forecasts.some((entry) => entry.date && entry.date === date)) continue;
     forecasts.push({
-      label: match[1],
-      icon: match[2].trim(),
-      temperature: `${match[3]}°`,
-      humidity: `${match[4]}%`,
+      date: date ?? undefined,
+      label: date ? dayLabel(date) : `${match[1]} ${match[2]}`,
+      icon: match[3].trim(),
+      temperature: `${match[4]}°`,
+      humidity: `${match[5]}%`,
     });
   }
 
-  return forecasts;
+  return fromToday(forecasts, today).slice(0, 4);
 }
 
 function dayLabel(iso: string) {
@@ -72,7 +97,7 @@ function dayLabel(iso: string) {
 }
 
 type OpenMeteo = {
-  current: { temperature_2m: number; relative_humidity_2m: number; weather_code: number };
+  current: { time?: string; temperature_2m: number; relative_humidity_2m: number; weather_code: number };
   daily: {
     time: string[];
     weather_code: number[];
@@ -99,7 +124,7 @@ async function readBmkg(): Promise<BmkgWeather> {
   }
 
   const html = await response.text();
-  const forecasts = buildForecasts(stripHtml(html));
+  const forecasts = buildForecasts(stripHtml(html), todayJakarta());
 
   if (forecasts.length === 0) {
     return {
@@ -124,6 +149,12 @@ async function readBmkg(): Promise<BmkgWeather> {
   };
 }
 
+function nowTemp(current: OpenMeteo['current']) {
+  const degrees = `${Math.round(current.temperature_2m)}°`;
+  const clock = current.time?.match(/T(\d{2}):(\d{2})/);
+  return clock ? `${degrees} pukul\u00a0${clock[1]}.${clock[2]}` : degrees;
+}
+
 async function readOpenMeteo(): Promise<BmkgWeather> {
   const query = new URLSearchParams({
     latitude: String(JAKARTA.latitude),
@@ -145,7 +176,9 @@ async function readOpenMeteo(): Promise<BmkgWeather> {
 
   const data = (await response.json()) as OpenMeteo;
   const code = data.current.weather_code;
+  const today = todayJakarta();
   const forecasts: BmkgForecast[] = data.daily.time.map((day, index) => ({
+    date: day,
     label: dayLabel(day),
     icon: CONDITION[data.daily.weather_code[index]] ?? 'Berawan',
     temperature: `${Math.round(data.daily.temperature_2m_max[index])}°`,
@@ -157,11 +190,11 @@ async function readOpenMeteo(): Promise<BmkgWeather> {
   return {
     source: 'Open-Meteo, titik Jakarta',
     status: CONDITION[code] ?? 'Berawan',
-    forecasts,
+    forecasts: fromToday(forecasts, today),
     updatedAt: new Date().toISOString(),
     rainHint: wet
-      ? `Sekarang ${Math.round(data.current.temperature_2m)}°, hujan di sekitar Jakarta. Bengkel jaga darurat duluan.`
-      : `Sekarang ${Math.round(data.current.temperature_2m)}°, langit ${(CONDITION[code] ?? 'berawan').toLowerCase()}. Tetap cek langit sebelum berangkat.`,
+      ? `Sekarang ${nowTemp(data.current)}, hujan di sekitar Jakarta. Bengkel jaga darurat duluan.`
+      : `Sekarang ${nowTemp(data.current)}, langit ${(CONDITION[code] ?? 'berawan').toLowerCase()}. Tetap cek langit sebelum berangkat.`,
   };
 }
 
